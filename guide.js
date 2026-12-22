@@ -1,0 +1,99 @@
+// Shooting guide: where the marker sheet and the animal belong in the picture, like the frame for photographing an ID card.
+// Everything is laid out in real millimetres at the recommended distance, so the frame is right for any lens or screen shape.
+const SIZES = { s: 'เล็ก ยาวไม่เกิน 45 ซม.', m: 'กลาง ยาวไม่เกิน 70 ซม.', l: 'ใหญ่ ยาวไม่เกิน 120 ซม.' };
+// room: [camera distance, width, height] kept for the animal. sheet: which side of the picture the sheet stands on.
+const LAYOUT = {
+  left: { board: 'big', sheet: 1, floor: true, label: 'น้องอยู่ในกรอบ หัวทางซ้าย', room: { s: [1050, 450, 420], m: [1500, 700, 620], l: [2300, 1200, 900] } },
+  right: { board: 'big', sheet: -1, floor: true, label: 'น้องอยู่ในกรอบ หัวทางขวา', room: { s: [1050, 450, 420], m: [1500, 700, 620], l: [2300, 1200, 900] } },
+  back: { board: 'big', sheet: 1, floor: true, label: 'หันหลังให้กล้อง', room: { s: [900, 250, 420], m: [1200, 400, 620], l: [1900, 550, 900] } },
+  front: { board: 'face', sheet: 1, label: 'ใบหน้าอยู่ในกรอบ', room: { s: [550, 140, 170], m: [700, 220, 260], l: [900, 300, 340] } },
+  top: { board: 'big', sheet: 1, label: 'หัวอยู่ด้านบน', room: { s: [1100, 220, 520], m: [1400, 350, 800], l: [1800, 500, 1250] } },
+};
+const PAGE = { big: [-15, -23, 210, 297], face: [-10, -10, 90, 90] }; // printed sheet around its markers: x, y, width, height
+const pageOf = board => PAGE[board] || [0, 0, MARKERS[board.slice(1)].size, MARKERS[board.slice(1)].size]; // single markers have no sheet of their own
+
+// Ideal first photo: camera square on, sheet beside the animal. Rectangles are in board millimetres.
+function guideFor(view, size) {
+  const { board, sheet, floor, label, room } = LAYOUT[view], [dist, w, h] = room[size], [px, py, pw, ph] = PAGE[board], gap = board === 'face' ? 30 : 50, half = (w + gap + pw) / 2;
+  const t = [(sheet > 0 ? half - pw : -half) - px, (floor ? h / 2 - ph : -ph / 2) - py, dist];
+  return { board, label, dist, page: PAGE[board], animal: [(sheet > 0 ? -half : half - w) - t[0], -h / 2 - t[1], w, h], pose: { axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], normal: [0, 0, 1], t } };
+}
+// The same camera after walking round what it was looking at; positive = to the right.
+function swing(P, degrees) {
+  const a = degrees * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), pivot = dot(P.normal, P.t) / P.normal[2], turn = v => [c * v[0] + s * v[2], v[1], c * v[2] - s * v[0]];
+  const axes = P.axes.map(turn), t = turn([P.t[0], P.t[1], P.t[2] - pivot]); t[2] += pivot;
+  return { axes, normal: axes[2], t };
+}
+const outline = (P, cam, [x, y, w, h]) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]].map(([X, Y]) => project(P, cam, [X, Y, 0]));
+
+const middle = pts => ({ x: pts.reduce((s, p) => s + p.x, 0) / pts.length, y: pts.reduce((s, p) => s + p.y, 0) / pts.length });
+const reach = (pts, c) => Math.sqrt(pts.reduce((s, p) => s + (p.x - c.x) ** 2 + (p.y - c.y) ** 2, 0) / pts.length);
+
+// Compare the sheet as seen with the frame. view = solveView() of the live picture (null if the sheet is not seen).
+function judgeFirst(guide, seen, level) {
+  if (!seen) return { ok: false, text: `วาง${boardName(guide.board)} ให้อยู่ในกรอบ` };
+  const total = Object.values(MARKERS).filter(m => m.board === guide.board).length, count = seen.pts.img.length / 4;
+  const want = seen.pts.mm.map(p => project(guide.pose, seen.cam, [p.x, p.y, 0])), c = middle(seen.pts.img), w = middle(want), scale = reach(seen.pts.img, c) / reach(want, w), tolerance = guide.page[2] * 0.35 * seen.cam.f / guide.dist;
+  const from = c, to = w, no = text => ({ ok: false, text, from, to });
+  if (count < total) return no(`เห็น Marker ${count} จาก ${total} อย่าให้อะไรบังแผ่น`);
+  if (scale < 0.8) return no('เข้าไปใกล้อีกนิด ให้แผ่นเต็มกรอบ');
+  if (scale > 1.25) return no('ถอยออกอีกนิด ให้แผ่นพอดีกรอบ');
+  if (Math.hypot(c.x - w.x, c.y - w.y) > tolerance) return no('ขยับกล้องให้แผ่นตรงกรอบ');
+  if (seen.pose.tilt > 10) return no(`หันแผ่นให้ตรงกับกล้อง เอียงอยู่ ${seen.pose.tilt.toFixed(0)}°`);
+  if (level > 4) return no(`ตั้งกล้องให้ได้ระดับ เอียงอยู่ ${level.toFixed(0)}°`);
+  return { ok: true, text: 'ตรงกรอบแล้ว รอน้องนิ่งแล้วกดถ่าย' };
+}
+function judgeSecond(target, side, first, board, seen) {
+  if (!seen) return { ok: false, text: `ต้องเห็น${boardName(board)} เหมือนรูปแรก` };
+  const a = apart(first, seen), from = middle(seen.pts.img), to = middle(seen.pts.mm.map(p => project(target, seen.cam, [p.x, p.y, 0])));
+  if (a < 18) return { ok: false, text: `ก้าวไปทาง${side > 0 ? 'ขวา' : 'ซ้าย'}อีก มุมต่าง ${a.toFixed(0)}° (ให้ได้ 20–40°)`, from, to };
+  if (a > 45) return { ok: false, text: `มุมต่าง ${a.toFixed(0)}° มากไป ขยับกลับเล็กน้อย`, from, to };
+  return { ok: true, text: `มุมต่าง ${a.toFixed(0)}° พอดีแล้ว กดถ่ายได้` };
+}
+
+// Animal silhouettes from plain shapes in a 0..1 box: e = ellipse [x, y, rx, ry], p = polygon, l = thick line [x1, y1, x2, y2, width], o = hole.
+const GHOST = {
+  side: [['e', .56, .42, .33, .18], ['p', .14, .2, .3, .14, .42, .36, .3, .52], ['e', .17, .2, .11, .12], ['e', .075, .245, .075, .055], ['p', .15, .11, .21, 0, .27, .15],
+    ['l', .29, .5, .28, .98, .06], ['l', .38, .5, .375, .98, .055], ['l', .74, .5, .76, .98, .06], ['l', .83, .44, .845, .98, .06], ['l', .87, .34, .98, .12, .045]],
+  front: [['e', .5, .5, .34, .33], ['p', .17, .42, .16, .02, .44, .22], ['p', .83, .42, .84, .02, .56, .22], ['e', .5, .98, .36, .2], ['o', .36, .46, .055, .05], ['o', .64, .46, .055, .05], ['o', .5, .62, .06, .035]],
+  back: [['e', .5, .42, .34, .27], ['e', .5, .14, .2, .12], ['p', .32, .12, .34, 0, .46, .06], ['p', .68, .12, .66, 0, .54, .06], ['l', .3, .55, .28, .97, .16], ['l', .7, .55, .72, .97, .16], ['l', .5, .4, .66, .2, .07]],
+  top: [['e', .5, .57, .3, .3], ['e', .5, .33, .24, .1], ['e', .5, .15, .24, .11], ['e', .5, .05, .11, .05], ['e', .25, .17, .08, .045], ['e', .75, .17, .08, .045], ['l', .5, .84, .62, .98, .08]],
+};
+const ghosts = {};
+function ghost(view) { // drawn once, opaque, so overlapping shapes read as one figure when faded
+  if (ghosts[view]) return ghosts[view];
+  const c = document.createElement('canvas'), N = c.width = c.height = 480, g = c.getContext('2d'), mirror = view === 'right';
+  if (mirror) { g.translate(N, 0); g.scale(-1, 1); }
+  g.fillStyle = g.strokeStyle = '#fff'; g.lineCap = 'round';
+  for (const [kind, ...v] of GHOST[view === 'left' || mirror ? 'side' : view]) {
+    const q = v.map(n => n * N); g.globalCompositeOperation = kind === 'o' ? 'destination-out' : 'source-over'; g.beginPath();
+    if (kind === 'p') { for (let i = 0; i < q.length; i += 2) g.lineTo(q[i], q[i + 1]); g.fill(); }
+    else if (kind === 'l') { g.lineWidth = q[4]; g.moveTo(q[0], q[1]); g.lineTo(q[2], q[3]); g.stroke(); }
+    else { g.ellipse(q[0], q[1], q[2], q[3], 0, 0, 7); g.fill(); }
+  }
+  return (ghosts[view] = c);
+}
+
+// g is already scaled to CSS pixels; S maps photo pixels to the screen; area = the picture's rectangle on screen.
+function drawGuide(g, S, area, { view, sheet, animal, label, sheetLabel, verdict }) {
+  const box = animal && { x: Math.min(...animal.map(p => S(p).x)), y: Math.min(...animal.map(p => S(p).y)), r: Math.max(...animal.map(p => S(p).x)), b: Math.max(...animal.map(p => S(p).y)) };
+  const path = () => { g.beginPath(); sheet.map(S).forEach(p => g.lineTo(p.x, p.y)); g.closePath(); }, frame = () => { g.beginPath(); g.rect(box.x, box.y, box.r - box.x, box.b - box.y); };
+  if (box) { g.save(); g.fillStyle = '#0009'; g.fillRect(...area); g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; path(); g.fill(); frame(); g.fill(); g.restore(); } // dim all but the two frames
+  const good = verdict.ok, colour = good ? '#3BE08B' : '#fff';
+  if (box) {
+    g.globalAlpha = 0.3; g.drawImage(ghost(view), box.x, box.y, box.r - box.x, box.b - box.y); g.globalAlpha = 1;
+    g.lineWidth = 3; g.strokeStyle = colour; frame(); g.stroke();
+  }
+  g.lineWidth = good ? 6 : 4; g.strokeStyle = colour; g.setLineDash(good ? [] : [12, 8]); path(); g.stroke(); g.setLineDash([]);
+  g.font = '600 14px Bai,sans-serif'; g.textBaseline = 'middle';
+  const tag = (text, x, y) => { const w = g.measureText(text).width + 14, X = Math.max(area[0] + 4, Math.min(area[0] + area[2] - w - 4, x - w / 2)); g.fillStyle = good ? colour : '#fff'; g.fillRect(X, y - 13, w, 26); g.fillStyle = '#14211D'; g.fillText(text, X + 7, y + 1); };
+  const pts = sheet.map(S), mid = middle(pts); tag(good ? '✓ ' + sheetLabel : sheetLabel, mid.x, Math.max(...pts.map(p => p.y)) + 20);
+  if (box) tag(label, (box.x + box.r) / 2, box.y - 18);
+  if (verdict.from) { // arrow from where the sheet is to where it belongs
+    const a = S(verdict.from), b = S(verdict.to), L = Math.hypot(b.x - a.x, b.y - a.y);
+    if (L > 24) { const t = Math.atan2(b.y - a.y, b.x - a.x); g.strokeStyle = g.fillStyle = '#FFCE3A'; g.lineWidth = 5; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x - 12 * Math.cos(t), b.y - 12 * Math.sin(t)); g.stroke();
+      g.beginPath(); for (const [r, o] of [[0, 0], [20, 2.7], [20, -2.7]]) g.lineTo(b.x + r * Math.cos(t + o), b.y + r * Math.sin(t + o)); g.fill(); }
+  }
+}
+
+if (typeof module === 'object') module.exports = { LAYOUT, guideFor, swing, outline, judgeFirst, judgeSecond };
