@@ -2,3 +2,4 @@ node_modules/
 dev/.edge/
 dev/markers.html
 .claude/
+dev/webkit.png
