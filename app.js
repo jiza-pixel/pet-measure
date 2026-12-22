@@ -106,7 +106,7 @@ async function home() {
           el('li', {}, 'เพิ่มโปรไฟล์น้อง แล้วเลือกมุมที่จะถ่าย'),
           el('li', {}, 'วาง Marker ให้ห่างจากกล้องเท่ากับจุดที่จะวัด ถ่ายรูป แล้วลากปลายสายวัดไปที่จุดนั้น'))),
       el('div', { className: 'row' }, button('เพิ่มสัตว์เลี้ยง', addPet, 'main'), el('a', { className: 'btn', href: 'markers.pdf', target: '_blank' }, 'แผ่น Marker (PDF)')),
-      isSecureContext && !installed && el('p', { className: 'note' }, 'แตะปุ่มแชร์ใน Safari แล้วเลือก “เพิ่มไปยังหน้าจอโฮม” ไม่อย่างนั้น Safari อาจล้างข้อมูลเมื่อไม่ได้เปิดใช้ 7 วัน'),
+      isSecureContext && !installed && el('p', { className: 'note' }, 'ก่อนเพิ่มสัตว์เลี้ยง แตะปุ่มแชร์ใน Safari แล้วเลือก “เพิ่มไปยังหน้าจอโฮม” แล้วเปิดแอปจากไอคอนนั้นเสมอ เพราะข้อมูลใน Safari แยกกัน และอาจถูกล้างเมื่อไม่ได้เปิดใช้ 7 วัน'),
       el('details', {}, el('summary', {}, 'เครื่องพิมพ์และสำรองข้อมูล'), el('div', { className: 'stack' },
         el('label', {}, 'เส้น 100 มม. บนกระดาษ วัดด้วยไม้บรรทัดได้กี่ มม.', el('input', { type: 'text', inputMode: 'decimal', value: String((setting('printScale') || 1) * 100), onchange: e => {
           const v = parseFloat(e.target.value); if (v >= 80 && v <= 120) setting('printScale', v / 100); e.target.value = String(+((setting('printScale') || 1) * 100).toFixed(2));
