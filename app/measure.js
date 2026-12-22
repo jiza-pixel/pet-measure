@@ -71,15 +71,20 @@ function boardPoints(markers, board, printScale = 1) {
   return { img, mm };
 }
 
-// Camera position relative to the marker plane. n = K*(plane normal), in the scale of H.
-function pose(H, cam) {
-  const { f, cx, cy } = cam, col = i => [(H[i] - cx * H[i + 6]) / f, (H[i + 3] - cy * H[i + 6]) / f, H[i + 6]];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], unit = v => { const l = Math.hypot(...v); return v.map(q => q / l); };
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+
+// Where the camera stood relative to the marker plane. axes = board x, y and normal (away from camera) in camera space,
+// t = board origin in camera space, eye = camera in board space, k = scale between H and millimetres.
+function pose(H, { f, cx, cy }) {
+  const col = i => [(H[i] - cx * H[i + 6]) / f, (H[i + 3] - cy * H[i + 6]) / f, H[i + 6]];
   let a = col(0), b = col(1), t = col(2);
-  const len = v => Math.hypot(...v), s = Math.sign(t[2]) || 1, k = 2 * s / (len(a) + len(b));
+  const k = 2 * (Math.sign(t[2]) || 1) / (Math.hypot(...a) + Math.hypot(...b));
   [a, b, t] = [a, b, t].map(v => v.map(q => q * k));
-  let r = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-  const L = len(r); r = r.map(q => q / L);
-  return { distance: r[0] * t[0] + r[1] * t[1] + r[2] * t[2], tilt: Math.acos(Math.min(1, Math.abs(r[2]))) * 180 / Math.PI, normal: r, k };
+  const u = unit(a.map((v, i) => v + b[i])), d = a.map((v, i) => v - b[i]), w = unit(d.map((v, i) => v - dot(u, d) * u[i])); // nearest true right angle
+  a = u.map((v, i) => (v + w[i]) * Math.SQRT1_2); b = u.map((v, i) => (v - w[i]) * Math.SQRT1_2);
+  const normal = cross(a, b), axes = [a, b, normal];
+  return { axes, t, k, normal, eye: axes.map(v => -dot(v, t)), distance: dot(normal, t), tilt: Math.acos(Math.min(1, Math.abs(normal[2]))) * 180 / Math.PI };
 }
 
 // Homography of the plane parallel to the markers but `offset` mm nearer the camera.
@@ -109,6 +114,49 @@ function measure(pts, cam, a, b, offset = 0) {
     v += (len(pts.img, bump(a, k, a.s || 1), b) - mm) ** 2 + (len(pts.img, a, bump(b, k, b.s || 1)) - mm) ** 2;
   }
   return { mm, margin: 2 * Math.sqrt(v) };
+}
+
+// ---------- two photos: the same spot seen from two places gives its position in 3D, no shared plane needed ----------
+// view = { pts, cam } of one photo; board space is millimetres with z pointing away from the camera.
+const viewPose = ({ pts, cam }) => { const H = homography(pts.mm, pts.img); return H && pose(H, cam); };
+const sight = (P, { f, cx, cy }, p) => { const v = [(p.x - cx) / f, (p.y - cy) / f, 1]; return unit(P.axes.map(a => dot(a, v))); };
+const project = (P, { f, cx, cy }, X) => { const [x, y, z] = [0, 1, 2].map(i => P.axes[0][i] * X[0] + P.axes[1][i] * X[1] + P.axes[2][i] * X[2] + P.t[i]); return { x: f * x / z + cx, y: f * y / z + cy }; };
+
+// Degrees between two camera positions, seen from the middle of the marker board.
+function apart(v1, v2) {
+  const n = v1.pts.mm.length, c = [v1.pts.mm.reduce((s, p) => s + p.x, 0) / n, v1.pts.mm.reduce((s, p) => s + p.y, 0) / n, 0], [a, b] = [v1, v2].map(v => unit(v.pose.eye.map((q, i) => q - c[i])));
+  return Math.acos(Math.min(1, dot(a, b))) * 180 / Math.PI;
+}
+function solveView(photo, board, printScale) { // null when the board is not in the photo
+  const pts = boardPoints(photo.markers, board, printScale), cam = { f: photo.f, cx: photo.w / 2, cy: photo.h / 2 }, H = pts.img.length ? homography(pts.mm, pts.img) : null;
+  return H && { pts, H, cam, pose: pose(H, cam), focalSigma: photo.f35 ? 0.01 : 0.06 };
+}
+
+// Closest approach of the two lines of sight: gap says how badly they miss, angle how far apart the photos were taken.
+function meet(o1, d1, o2, d2) {
+  const w = o1.map((v, i) => v - o2[i]), b = dot(d1, d2), k = 1 - b * b, s = (b * dot(d2, w) - dot(d1, w)) / k, t = (dot(d2, w) - b * dot(d1, w)) / k;
+  const p = o1.map((v, i) => v + s * d1[i]), q = o2.map((v, i) => v + t * d2[i]);
+  return { at: p.map((v, i) => (v + q[i]) / 2), gap: Math.hypot(...p.map((v, i) => v - q[i])), angle: Math.acos(Math.min(1, Math.abs(b))) * 180 / Math.PI };
+}
+
+// Length between two spots marked in both photos (a, b in the first, a2, b2 in the second), with the same 95% margin as
+// measure() plus the uncertainty of each focal length (view.focalSigma, a fraction).
+function measure3d(v1, v2, m) {
+  const solve = (v1, v2, m) => {
+    const P = viewPose(v1), Q = viewPose(v2); if (!P || !Q) return null;
+    const A = meet(P.eye, sight(P, v1.cam, m.a), Q.eye, sight(Q, v2.cam, m.a2)), B = meet(P.eye, sight(P, v1.cam, m.b), Q.eye, sight(Q, v2.cam, m.b2));
+    return { mm: Math.hypot(...A.at.map((v, i) => v - B.at[i])), a: A.at, b: B.at, gap: Math.max(A.gap, B.gap), angle: Math.min(A.angle, B.angle) };
+  };
+  const base = solve(v1, v2, m); if (!base) return null;
+  let v = 0;
+  const off = (...args) => { v += ((solve(...args)?.mm ?? NaN) - base.mm) ** 2; }, bump = (p, k, e) => ({ ...p, [k]: p[k] + e });
+  [v1, v2].forEach((w, n) => {
+    const put = nw => (n ? off(v1, nw, m) : off(nw, v2, m));
+    for (const k of ['x', 'y']) w.pts.img.forEach((p, i) => { const img = w.pts.img.slice(); img[i] = bump(p, k, CORNER_SIGMA); put({ ...w, pts: { ...w.pts, img } }); });
+    put({ ...w, cam: { ...w.cam, f: w.cam.f * (1 + (w.focalSigma || 0.01)) } });
+  });
+  for (const e of ['a', 'b', 'a2', 'b2']) for (const k of ['x', 'y']) off(v1, v2, { ...m, [e]: bump(m[e], k, m[e].s || 1) });
+  return { ...base, margin: 2 * Math.sqrt(v) };
 }
 
 // Boards in view, widest-spread corners first: the longer the baseline, the better the reference.
@@ -171,4 +219,4 @@ function detectMarkers(cv, image) {
   } finally { [src, grey, corners, ids, rejected, dict, par, ref, det].forEach(o => o.delete()); }
 }
 
-if (typeof module === 'object') module.exports = { MARKERS, planeCorners, homography, apply, invert, mul, focalFrom35, boardPoints, pose, shiftPlane, measure, boardsIn, quality, exifFocal35, detectMarkers };
+if (typeof module === 'object') module.exports = { MARKERS, boardName, dot, unit, planeCorners, homography, apply, invert, mul, focalFrom35, boardPoints, pose, viewPose, sight, project, meet, apart, solveView, shiftPlane, measure, measure3d, boardsIn, quality, exifFocal35, detectMarkers };

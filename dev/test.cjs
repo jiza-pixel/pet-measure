@@ -57,6 +57,18 @@ function run() {
   const px = (id, k, dx) => ({ id, corners: M.planeCorners(M.MARKERS[id]).map(p => ({ x: p.x * k + dx, y: p.y * k })) }), two = [px(14, 1.1, 900), px(0, 1, 0), px(1, 1, 0), px(3, 1, 0)];
   assert.deepEqual(M.boardsIn(two), ['big', 'm14']);
   assert(Math.abs(M.quality(two, 'big', 1).others[0].error - 0.1) < 1e-9 && M.quality(two, 'big', 1).bendPx < 1e-9, 'cross-check');
+  // two photos: exact points off the sheet come back at their true distance, for any framing
+  Object.assign(global, M); const G = require('../app/guide.js'), g0 = G.guideFor('left', 'm'), cam2 = { f: 1476, cx: 540, cy: 960 };
+  const look = P => { const mm = Object.values(M.MARKERS).filter(m => m.board === 'big').flatMap(m => M.planeCorners(m)); return { pts: { mm, img: mm.map(p => M.project(P, cam2, [p.x, p.y, 0])) }, cam: cam2, pose: P, focalSigma: 0.01 }; };
+  const solve = v => ({ ...v, pose: M.pose(M.homography(v.pts.mm, v.pts.img), cam2) }), [v1, v2] = [g0.pose, G.swing(g0.pose, 28)].map(P => solve(look(P))), X = [-600, 30, -70], Y = [-100, 60, 40], see = (v, p) => M.project(v.pose, cam2, p);
+  const r3 = M.measure3d(v1, v2, { a: see(v1, X), b: see(v1, Y), a2: see(v2, X), b2: see(v2, Y) }), L3 = Math.hypot(500, 30, 110); assert(Math.abs(r3.mm - L3) < 0.05 && r3.gap < 0.05, 'measure3d');
+  // the shooting frame fits the picture for every view and size, held upright or sideways, and accepts a camera that is exactly on it
+  for (const view in G.LAYOUT) for (const size of ['s', 'm', 'l']) for (const [w, h] of [[1080, 1920], [1920, 1080]]) {
+    const g = G.guideFor(view, size), c = { f: 1476, cx: w / 2, cy: h / 2 };
+    for (const box of [g.page, g.animal]) for (const p of G.outline(g.pose, c, box)) assert(p.x > 5 && p.x < w - 5 && p.y > 5 && p.y < h - 5, `frame ${view} ${size} ${w}x${h} leaves the picture: ${p.x.toFixed(0)},${p.y.toFixed(0)}`);
+  }
+  assert(G.judgeFirst(g0, v1, 0).ok && !G.judgeFirst(g0, null, 0).ok && !G.judgeFirst(g0, solve(look({ ...g0.pose, t: g0.pose.t.map((t, i) => t + (i ? 0 : 150)) })), 0).ok && !G.judgeFirst(g0, v2, 0).ok && !G.judgeFirst(g0, v1, 9).ok, 'judgeFirst');
+  const second = d => G.judgeSecond(v2.pose, 1, v1, 'big', solve(look(G.swing(g0.pose, d)))).ok; assert(!second(5) && second(28) && !second(70), 'judgeSecond');
   // print scale
   const sq = [{ id: 14, corners: [[0, 0], [100, 0], [100, 100], [0, 100]].map(([x, y]) => ({ x, y })) }];
   assert(Math.abs(M.measure(M.boardPoints(sq, 'm14', 0.97), cam, { x: 0, y: 0 }, { x: 200, y: 0 }).mm - 194) < 1e-6, 'print scale');
