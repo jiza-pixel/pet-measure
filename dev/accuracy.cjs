@@ -30,7 +30,7 @@ function madeUp(n, seed) {
 
 // [length, margin] or null when the app gives no number
 function answer(M, shot) {
-  const m = shot.measures[0]; if (M.remeasure) { M.remeasure(shot); return m.mm === null ? null : [m.mm, m.margin]; }
+  const m = shot.measures[0]; if (M.remeasure) { shot.scaleErr = 0; M.remeasure(shot); return m.mm === null ? null : [m.mm, m.margin]; }
   // release 8e8c7df did this inside app.js
   const V = [shot, shot.second].map(s => s && M.solveView(s, shot.board, shot.printScale)), r = V[1] ? M.measure3d(...V, m) : V[0] && M.measure(V[0].pts, V[0].cam, m.a, m.b, m.offset);
   return r && Number.isFinite(r.mm) && Number.isFinite(r.margin) ? [r.mm, r.margin] : null;

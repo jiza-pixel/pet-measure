@@ -2,7 +2,7 @@
   "name": "pet-measure-dev",
   "version": "1.0.0",
   "scripts": {
-    "test": "node geometry-reference.cjs && node accuracy.cjs && node test.cjs && node webkit.cjs && node app.cjs && node upgrade.cjs"
+    "test": "node geometry-reference.cjs && node accuracy.cjs && node quality.cjs && node pixels.cjs && node test.cjs && node webkit.cjs && node app.cjs && node upgrade.cjs"
   },
   "type": "commonjs",
   "dependencies": {
