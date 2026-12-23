@@ -2,8 +2,8 @@
 importScripts('measure.js', 'opencv.js');
 // never resolve a promise with `cv` itself: it has a .then and would loop forever
 const ready = new Promise(ok => (cv.Mat ? ok() : (cv.onRuntimeInitialized = () => ok())));
-onmessage = async ({ data: { id, buffer, width, height } }) => {
+onmessage = async ({ data: { id, buffer, width, height } }) => { // one byte a pixel, see toGrey()
   await ready;
-  try { postMessage({ id, markers: detectMarkers(cv, { data: new Uint8ClampedArray(buffer), width, height }) }); }
+  try { const grey = { data: new Uint8Array(buffer), width, height }, found = detectMarkers(cv, grey), blurs = found.map(m => m.blur).filter(b => b != null); postMessage({ id, markers: found.map(({ id, corners }) => ({ id, corners })), flaw: assessImage(grey, found), blur: blurs.length ? median(blurs) : null }); }
   catch (e) { postMessage({ id, error: String(e?.message ?? e) }); }
 };

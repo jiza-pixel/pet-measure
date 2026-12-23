@@ -18,6 +18,9 @@ function guideFor(view, size) {
   const t = [(sheet > 0 ? half - pw : -half) - px, (floor ? h / 2 - ph : -ph / 2) - py, dist];
   return { board, label, dist, page: PAGE[board], animal: [(sheet > 0 ? -half : half - w) - t[0], -h / 2 - t[1], w, h], pose: { axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], normal: [0, 0, 1], t } };
 }
+// How far round the second photo should go. The margin falls with the angle, but spots turn out of sight; 40 is the smallest round one that is within 10% of the best up to 42 with everything still in the picture, for every view, size and lens
+// (dev/quality.cjs, second). Always to the side the sheet is on: from the other side the numbers would be a little better still, but there the body comes in front of the sheet.
+const AWAY = 40;
 // The same camera after walking round what it was looking at; positive = to the right.
 function swing(P, degrees) {
   const a = degrees * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), pivot = dot(P.normal, P.t) / P.normal[2], turn = v => [c * v[0] + s * v[2], v[1], c * v[2] - s * v[0]];
@@ -55,10 +58,10 @@ function judgeSecond(target, side, first, board, seen, animal) {
   if (count < need) return { ok: false, text: `เห็น Marker ${count} ต้องเห็นอย่างน้อย ${need} อย่าให้อะไรบังแผ่น` };
   const a = apart(first, seen), way = side * dot(seen.pose.eye.map((v, i) => v - first.pose.eye[i]), first.pose.axes.map(v => v[0])), from = middle(seen.pts.img), to = middle(seen.pts.mm.map(p => project(target, seen.cam, [p.x, p.y, 0])));
   if (a > 6 && way < 0) return { ok: false, text: `ผิดฝั่ง ให้ก้าวไปทาง${side > 0 ? 'ขวา' : 'ซ้าย'}`, from, to };
-  if (a < 18) return { ok: false, text: `ก้าวไปทาง${side > 0 ? 'ขวา' : 'ซ้าย'}อีก มุมต่าง ${a.toFixed(0)}° (ให้ได้ 20–40°)`, from, to };
+  if (a < 18) return { ok: false, text: `ก้าวไปทาง${side > 0 ? 'ขวา' : 'ซ้าย'}อีก มุมต่าง ${a.toFixed(0)}° (ให้ได้ราว ${AWAY}°)`, from, to };
   if (a > 45) return { ok: false, text: `มุมต่าง ${a.toFixed(0)}° มากไป ขยับกลับเล็กน้อย`, from, to };
   if (animal && !inPicture(seen, animal)) return { ok: false, text: 'ถอยออกหรือหันกล้อง ตัวน้องอาจล้นขอบภาพ', from, to };
-  return { ok: true, text: `มุมต่าง ${a.toFixed(0)}° พอดีแล้ว กดถ่ายได้` };
+  return { ok: true, text: a < AWAY - 10 ? `มุมต่าง ${a.toFixed(0)}° ใช้ได้ ก้าวต่อถึง ${AWAY}° จะแม่นขึ้น` : `มุมต่าง ${a.toFixed(0)}° พอดีแล้ว กดถ่ายได้` };
 }
 
 // Animal silhouettes from plain shapes in a 0..1 box: e = ellipse [x, y, rx, ry], p = polygon, l = thick line [x1, y1, x2, y2, width], o = hole.
@@ -106,4 +109,4 @@ function drawGuide(g, S, area, { view, sheet, animal, label, sheetLabel, verdict
   }
 }
 
-if (typeof module === 'object') module.exports = { LAYOUT, guideFor, swing, outline, judgeFirst, judgeSecond };
+if (typeof module === 'object') module.exports = { LAYOUT, AWAY, guideFor, swing, outline, judgeFirst, judgeSecond };
