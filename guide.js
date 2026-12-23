@@ -29,10 +29,13 @@ const outline = (P, cam, [x, y, w, h]) => [[x, y], [x + w, y], [x + w, y + h], [
 const middle = pts => ({ x: pts.reduce((s, p) => s + p.x, 0) / pts.length, y: pts.reduce((s, p) => s + p.y, 0) / pts.length });
 const reach = (pts, c) => Math.sqrt(pts.reduce((s, p) => s + (p.x - c.x) ** 2 + (p.y - c.y) ** 2, 0) / pts.length);
 
+// Does the room kept for the animal fall inside the picture this camera really takes?
+const inPicture = (seen, rect) => outline(seen.pose, seen.cam, rect).every(p => Math.abs(p.x / seen.cam.cx - 1) <= 1 && Math.abs(p.y / seen.cam.cy - 1) <= 1);
+
 // Compare the sheet as seen with the frame. view = solveView() of the live picture (null if the sheet is not seen).
 function judgeFirst(guide, seen, level) {
   if (!seen) return { ok: false, text: `วาง${boardName(guide.board)} ให้อยู่ในกรอบ` };
-  const total = Object.values(MARKERS).filter(m => m.board === guide.board).length, count = seen.pts.img.length / 4;
+  const total = onBoard(guide.board), count = seen.pts.img.length / 4;
   const want = seen.pts.mm.map(p => project(guide.pose, seen.cam, [p.x, p.y, 0])), c = middle(seen.pts.img), w = middle(want), scale = reach(seen.pts.img, c) / reach(want, w), tolerance = guide.page[2] * 0.35 * seen.cam.f / guide.dist;
   const from = c, to = w, no = text => ({ ok: false, text, from, to });
   if (count < total) return no(`เห็น Marker ${count} จาก ${total} อย่าให้อะไรบังแผ่น`);
@@ -40,14 +43,21 @@ function judgeFirst(guide, seen, level) {
   if (scale > 1.25) return no('ถอยออกอีกนิด ให้แผ่นพอดีกรอบ');
   if (Math.hypot(c.x - w.x, c.y - w.y) > tolerance) return no('ขยับกล้องให้แผ่นตรงกรอบ');
   if (seen.pose.tilt > 10) return no(`หันแผ่นให้ตรงกับกล้อง เอียงอยู่ ${seen.pose.tilt.toFixed(0)}°`);
+  if (!inPicture(seen, guide.animal)) return no('ถอยออกหรือขยับกล้อง กรอบตัวน้องยังล้นขอบภาพ');
   if (level > 4) return no(`ตั้งกล้องให้ได้ระดับ เอียงอยู่ ${level.toFixed(0)}°`);
   return { ok: true, text: 'ตรงกรอบแล้ว รอน้องนิ่งแล้วกดถ่าย' };
 }
-function judgeSecond(target, side, first, board, seen) {
+const enough = board => Math.min(3, onBoard(board)); // markers a saved photo needs, so that a bent sheet still shows
+// side: 1 = the frame asks to walk to the right, -1 = left. animal: its rectangle on the board, null when not known.
+function judgeSecond(target, side, first, board, seen, animal) {
   if (!seen) return { ok: false, text: `ต้องเห็น${boardName(board)} เหมือนรูปแรก` };
-  const a = apart(first, seen), from = middle(seen.pts.img), to = middle(seen.pts.mm.map(p => project(target, seen.cam, [p.x, p.y, 0])));
+  const need = enough(board), count = seen.pts.img.length / 4; // one square of four is too short a ruler
+  if (count < need) return { ok: false, text: `เห็น Marker ${count} ต้องเห็นอย่างน้อย ${need} อย่าให้อะไรบังแผ่น` };
+  const a = apart(first, seen), way = side * dot(seen.pose.eye.map((v, i) => v - first.pose.eye[i]), first.pose.axes.map(v => v[0])), from = middle(seen.pts.img), to = middle(seen.pts.mm.map(p => project(target, seen.cam, [p.x, p.y, 0])));
+  if (a > 6 && way < 0) return { ok: false, text: `ผิดฝั่ง ให้ก้าวไปทาง${side > 0 ? 'ขวา' : 'ซ้าย'}`, from, to };
   if (a < 18) return { ok: false, text: `ก้าวไปทาง${side > 0 ? 'ขวา' : 'ซ้าย'}อีก มุมต่าง ${a.toFixed(0)}° (ให้ได้ 20–40°)`, from, to };
   if (a > 45) return { ok: false, text: `มุมต่าง ${a.toFixed(0)}° มากไป ขยับกลับเล็กน้อย`, from, to };
+  if (animal && !inPicture(seen, animal)) return { ok: false, text: 'ถอยออกหรือหันกล้อง ตัวน้องอาจล้นขอบภาพ', from, to };
   return { ok: true, text: `มุมต่าง ${a.toFixed(0)}° พอดีแล้ว กดถ่ายได้` };
 }
 
