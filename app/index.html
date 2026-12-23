@@ -40,6 +40,7 @@ header.mat button{color:#fff}
 header.home{display:block;padding:calc(28px + env(safe-area-inset-top)) 16px 28px}
 header.home h1{font-size:32px;padding:0}
 .stack{display:grid;gap:10px}
+.stack:empty{display:none}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .pets{list-style:none;margin:0;padding:0;border-top:1.5px solid var(--ink)}
 .pets button{width:100%;justify-content:flex-start;gap:14px;border:0;border-bottom:1px solid var(--line);background:none;padding:10px 0;text-align:left;border-radius:0}
@@ -63,6 +64,7 @@ td small{font-weight:400}
 .note.bad{border-color:var(--stop)}
 /* measuring */
 .view{position:sticky;top:0;z-index:2;height:54svh;touch-action:none;display:block;width:100%;user-select:none;-webkit-user-select:none}
+.pad{position:sticky;top:54svh;z-index:2;display:flex;gap:6px;justify-content:center;padding:6px 10px;background:var(--sheet);border-bottom:1.5px solid var(--line);user-select:none;-webkit-user-select:none}.pad[hidden]{display:none}.pad button{flex:1;max-width:64px;min-width:0;min-height:44px;padding:0;font-size:20px}.pad [aria-pressed=true]{background:var(--tape)}
 .tabs{display:flex;gap:8px;margin-bottom:10px}.tabs button{flex:1}
 .chips+.soft{padding-bottom:8px}
 .chips{display:flex;gap:8px;overflow-x:auto;margin:0 -16px;padding:2px 16px 6px;scrollbar-width:none}
@@ -72,7 +74,7 @@ td small{font-weight:400}
 .m .top{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}
 .m output{font-weight:600;font-size:22px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .m output small{font-weight:400}
-.off{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;gap:8px;align-items:center}
+.off{display:grid;grid-template-columns:minmax(0,1fr) 4.2em auto 3.6em auto;gap:6px;align-items:center}
 summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}
 summary::before{content:"+";width:1.2em;font-size:20px}details[open]>summary::before{content:"\2212"}
 label{display:grid;gap:4px}

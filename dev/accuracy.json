@@ -1,0 +1,108 @@
+{
+ "set": {
+  "n": 2550,
+  "id": "c11d058e840b82d9"
+ },
+ "plane exact": {
+  "n": 300,
+  "refused": 6.667,
+  "bias": 0,
+  "mae": 0,
+  "rmse": 0,
+  "p95": 0,
+  "max": 0,
+  "held": 100
+ },
+ "plane noisy": {
+  "n": 300,
+  "refused": 2,
+  "bias": -0.219,
+  "mae": 1.898,
+  "rmse": 3.25,
+  "p95": 6.317,
+  "max": 24.212,
+  "held": 96.939
+ },
+ "plane bad": {
+  "n": 60,
+  "refused": 100
+ },
+ "offset exact": {
+  "n": 300,
+  "refused": 7.667,
+  "bias": 0,
+  "mae": 0,
+  "rmse": 0,
+  "p95": 0,
+  "max": 0,
+  "held": 100
+ },
+ "offset noisy": {
+  "n": 300,
+  "refused": 1,
+  "bias": 0.006,
+  "mae": 2.657,
+  "rmse": 3.75,
+  "p95": 7.88,
+  "max": 16.885,
+  "held": 97.306
+ },
+ "offset bad": {
+  "n": 60,
+  "refused": 100
+ },
+ "pair exact": {
+  "n": 300,
+  "refused": 12.333,
+  "bias": 0,
+  "mae": 0,
+  "rmse": 0,
+  "p95": 0,
+  "max": 0,
+  "held": 100
+ },
+ "pair noisy": {
+  "n": 300,
+  "refused": 9.333,
+  "bias": -0.601,
+  "mae": 4.044,
+  "rmse": 6.149,
+  "p95": 14.721,
+  "max": 29.572,
+  "held": 98.162
+ },
+ "pair bad": {
+  "n": 60,
+  "refused": 96.667,
+  "bias": 47.704,
+  "mae": 47.704,
+  "rmse": 57.446,
+  "p95": 79.71,
+  "max": 79.71,
+  "held": 0
+ },
+ "small marker bad": {
+  "n": 40,
+  "refused": 100
+ },
+ "plane cropped noisy": {
+  "n": 300,
+  "refused": 8,
+  "bias": -0.115,
+  "mae": 2.453,
+  "rmse": 4.088,
+  "p95": 7.89,
+  "max": 29.923,
+  "held": 97.101
+ },
+ "plane misread noisy": {
+  "n": 230,
+  "refused": 0,
+  "bias": -0.267,
+  "mae": 2.122,
+  "rmse": 3.63,
+  "p95": 6.829,
+  "max": 22.964,
+  "held": 95.652
+ }
+}
