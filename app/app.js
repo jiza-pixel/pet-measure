@@ -7,16 +7,18 @@ const SIDE = [preset('side.head', 'ความสูงหัว', 'ยอด�
   preset('side.nose', 'ความยาวจมูกถึงก้น', 'ปลายจมูก', 'ก้นจุดหลังสุด ไม่นับหาง', [.01, .25, .89, .42], 'fur', 'b'), preset('side.whole', 'ความยาวจมูกถึงหาง', 'ปลายจมูก', 'จุดหลังสุดของหาง ตามท่าที่หางอยู่', [.01, .25, .98, .13], 'fur', 'b'), preset('side.length', 'ความยาวลำตัว', 'หน้าอกจุดหน้าสุด ใต้คอ', 'โคนหาง', [.25, .42, .88, .34], 'fur', 'a'),
   preset('side.neck', 'ความหนาคอ', 'สันคอ ตรงที่คอต่อกับหลัง', 'ใต้คอ ตรงที่คอต่อกับอก', [.36, .26, .25, .42]), preset('side.chest', 'ความลึกอก', 'สันหลังเหนือข้อศอกหน้า', 'ใต้อกหลังข้อศอกหน้า ในแนวดิ่ง', [.4, .25, .4, .58]),
   preset('side.foreleg', 'ความยาวขาหน้า', 'ข้อศอกหน้า', 'พื้นที่อยู่ใต้ข้อศอกตรง ๆ', [.38, .56, .38, .98], 'fur', ''), preset('side.hindleg', 'ความยาวขาหลัง', 'รอยพับที่ขาหลังต่อกับท้อง', 'พื้นที่อยู่ใต้จุดนั้นตรง ๆ', [.74, .58, .74, .98], 'fur', ''), preset('side.hock', 'ข้อเท้าหลังถึงพื้น', 'ปลายข้อเท้าหลัง จุดที่ยื่นไปข้างหลังสุด', 'ส้นเท้าหลังที่แตะพื้น', [.87, .78, .85, .98], 'fur', ''),
-  preset('side.paw', 'ความยาวเท้าหน้า', 'ปลายเท้าหน้า ไม่นับเล็บ', 'ส้นเท้าหน้า', [.33, .97, .42, .97], 'fur', ''), preset('side.leg', 'ความหนาขาหน้า', 'ขอบขาด้านหน้า ครึ่งทางจากข้อศอกถึงพื้น', 'ขอบขาด้านหลัง ระดับเดียวกัน', [.34, .77, .42, .77]), preset('side.muzzle', 'ความยาวปาก', 'ปลายจมูก', 'รอยหักหน้าผากระหว่างตา', [.01, .24, .1, .17], 'skin', ''), preset('side.tail', 'ความยาวหาง', 'โคนหาง', 'ปลายหาง ตอนหางเหยียดตรง', [.87, .34, .98, .12], 'fur', 'b')];
-const STAND = 'ยืนสี่ขาตรง หัวมองไปข้างหน้า น้ำหนักลงเท่ากันทุกขา';
+  preset('side.paw', 'ความยาวเท้าหน้า', 'ปลายเท้าหน้า ไม่นับเล็บ', 'ส้นเท้าหน้า', [.33, .97, .42, .97], 'fur', ''), preset('side.leg', 'ความหนาขาหน้า', 'ขอบขาด้านหน้า ครึ่งทางจากข้อศอกถึงพื้น', 'ขอบขาด้านหลัง ระดับเดียวกัน', [.34, .77, .42, .77]), preset('side.muzzle', 'ความยาวปาก', 'ปลายจมูก', 'รอยหักหน้าผากระหว่างตา', [.01, .24, .1, .17], 'skin', ''), preset('side.tail', 'ความยาวหาง', 'โคนหาง', 'ปลายหาง ตอนหางเหยียดตรง', [.87, .34, .98, .12], 'fur', 'b'),
+  preset('side.tips', 'ความสูงถึงปลายหู', 'ปลายหู หรือปลายจุกผม', 'พื้นที่อยู่ใต้จุดนั้นตรง ๆ ในแนวดิ่ง', [.21, .01, .21, .98], 'fur', 'a'), preset('side.brow', 'โคนหูถึงหัวตา', 'โคนหูด้านหน้า', 'หัวตา', [.26, .15, .12, .18], 'fur', ''), preset('side.hindpaw', 'ความยาวเท้าหลัง', 'ปลายเท้าหลัง ไม่นับเล็บ', 'ส้นเท้าหลังที่แตะพื้น', [.73, .97, .87, .97], 'fur', ''),
+  preset('side.sit', 'ก้นถึงยอดหัว (ท่านั่ง)', 'ก้นจุดหลังสุดที่แตะพื้น ไม่นับหาง', 'ยอดหัว ไม่นับหู', [.92, .93, .23, .1]), preset('side.chin', 'ใต้คางถึงพื้น', 'ใต้คาง', 'พื้นที่อยู่ใต้คางตรง ๆ ในแนวดิ่ง', [.13, .3, .13, .98], 'fur', 'a')];
+const STAND = 'ยืนสี่ขาตรง หัวมองไปข้างหน้า น้ำหนักลงเท่ากันทุกขา', STANDS = { sit: 'นั่งตัวตรง ขาหน้าเหยียดตรงถึงพื้น หัวมองไปข้างหน้า สะโพกไม่เอียงไปข้างใดข้างหนึ่ง', lie: 'หมอบท้องติดพื้น ขาหน้าเหยียดไปข้างหน้าเท่ากัน หัวตั้งตรงมองไปข้างหน้า' }, standOf = (view, pose) => (view.stand === STAND && STANDS[pose]) || view.stand;
 const VIEWS = {
   top: { name: 'มุมสูง', cell: '1/2', flat: true,
     place: 'วางบอร์ดใหญ่บนพื้นข้างตัวน้อง ถือกล้องขนานพื้น ถ้าถ่ายรูปเดียว ให้วัดความสูงของหลังจากพื้นไว้ใส่ในช่อง “ใกล้กล้องกว่าแผ่น”',
     care: 'ระวังเงาตัวเองบัง Marker', stand: STAND, presets: [preset('top.neck', 'ความกว้างคอ', 'ขอบคอด้านซ้าย ถัดจากหูไปทางหลัง', 'ขอบคอด้านขวา ระดับเดียวกัน', [.33, .24, .67, .24]), preset('top.head', 'ความกว้างหัว', 'ขอบหัวด้านซ้าย ตรงที่กว้างสุดหน้าโคนหู', 'ขอบหัวด้านขวา ระดับเดียวกัน', [.26, .15, .74, .15]), preset('top.shoulder', 'ความกว้างไหล่', 'ขอบไหล่ซ้าย ตรงที่กว้างสุด', 'ขอบไหล่ขวา ระดับเดียวกัน', [.26, .33, .74, .33]),
-      preset('top.hip', 'ความกว้างสะโพก', 'ขอบสะโพกซ้าย ตรงที่กว้างสุด', 'ขอบสะโพกขวา ระดับเดียวกัน', [.21, .64, .79, .64]), preset('top.back', 'ความยาวหลัง', 'โคนคอ ตรงแนวหัวไหล่', 'โคนหาง', [.5, .28, .5, .85], 'fur', '')] },
+      preset('top.waist', 'ความกว้างเอว', 'ขอบเอวซ้าย ตรงที่แคบสุดระหว่างไหล่กับสะโพก', 'ขอบเอวขวา ระดับเดียวกัน', [.22, .5, .78, .5]), preset('top.hip', 'ความกว้างสะโพก', 'ขอบสะโพกซ้าย ตรงที่กว้างสุด', 'ขอบสะโพกขวา ระดับเดียวกัน', [.21, .64, .79, .64]), preset('top.back', 'ความยาวหลัง', 'โคนคอ ตรงแนวหัวไหล่', 'โคนหาง', [.5, .28, .5, .85], 'fur', '')] },
   left: { name: 'ด้านซ้าย', cell: '2/1',
     place: 'ตั้งบอร์ดใหญ่ให้ฉากกับพื้น ชิดด้านหางของน้อง ในแนวเดียวกับกลางลำตัว กล้องสูงเท่ากึ่งกลางลำตัว',
-    care: 'ให้เห็นปลายเท้าครบและน้องยืนขนานกับบอร์ด', stand: STAND, presets: SIDE },
+    care: 'ให้เห็นปลายเท้าครบ และตัวน้องขนานกับบอร์ด', stand: STAND, presets: SIDE },
   front: { name: 'หน้าตรง', cell: '2/2',
     place: 'ตั้งบอร์ดเล็กข้างศีรษะ ทางขวาของภาพ ห่างจากกล้องเท่ากับดวงตา',
     care: 'อย่าให้ขนหรือหูบังมุม Marker', stand: 'หน้ามองกล้องตรง ไม่ก้มไม่เอียง', presets: [preset('front.ear', 'ความสูงหู', 'กลางโคนหู', 'ปลายหูข้างเดียวกัน', [.3, .27, .17, .04], 'fur', 'b'), preset('front.crown', 'ระยะระหว่างโคนหู', 'ขอบในของโคนหูข้างหนึ่ง', 'ขอบในของโคนหูอีกข้าง', [.36, .23, .64, .23], 'fur', ''), preset('front.gap', 'ระยะระหว่างหัวตา', 'หัวตาข้างหนึ่ง', 'หัวตาอีกข้าง', [.415, .46, .585, .46], 'skin'),
@@ -25,38 +27,46 @@ const VIEWS = {
       preset('front.ears', 'ระยะระหว่างปลายหู', 'ปลายหูข้างหนึ่ง', 'ปลายหูอีกข้าง', [.17, .04, .83, .04]), preset('front.face', 'ความสูงหัวหน้าตรง', 'ยอดหัว ไม่นับหู', 'ใต้คาง หรือปลายเครา', [.5, .17, .5, .83]), preset('front.chest', 'ความสูงช่วงอก', 'ใต้คาง ตรงที่คอต่อกับอก', 'ใต้อก ตรงกลางระหว่างขาหน้า', [.5, .82, .5, .99])] },
   body: { name: 'หน้าเต็มตัว', cell: '1/3',
     place: 'ตั้งบอร์ดใหญ่ข้างขาหน้า ทางขวาของภาพ ห่างจากกล้องเท่ากับขาหน้า กล้องสูงเท่าอก',
-    care: 'ให้เห็นปลายเท้าหน้าครบทั้งสองข้าง', stand: STAND, presets: [preset('body.chest', 'ความกว้างอก', 'ขอบอกด้านหนึ่ง ตรงที่กว้างสุดเหนือขาหน้า', 'ขอบอกอีกด้าน ระดับเดียวกัน', [.22, .52, .78, .52]), preset('body.paw', 'ความกว้างเท้าหน้า', 'ขอบเท้าด้านหนึ่ง', 'ขอบเท้าอีกด้าน ระดับเดียวกัน', [.6, .97, .76, .97], 'fur', ''), preset('body.leg', 'ความกว้างขาหน้า', 'ขอบขาด้านหนึ่ง ครึ่งทางจากข้อศอกถึงพื้น', 'ขอบขาอีกด้าน ระดับเดียวกัน', [.6, .8, .74, .8]), preset('body.foreleg', 'ความยาวขาหน้า', 'ข้อศอกหน้า', 'พื้นที่อยู่ใต้ข้อศอกตรง ๆ', [.33, .66, .33, .98], 'fur', '')] },
+    care: 'ให้เห็นปลายเท้าหน้าครบทั้งสองข้าง', stand: STAND, presets: [preset('body.chest', 'ความกว้างอก', 'ขอบอกด้านหนึ่ง ตรงที่กว้างสุดเหนือขาหน้า', 'ขอบอกอีกด้าน ระดับเดียวกัน', [.22, .52, .78, .52]), preset('body.ruff', 'ความกว้างแผงคอ (ขนฟู)', 'ขอบขนแผงคอด้านหนึ่ง ตรงที่กว้างสุด', 'ขอบขนอีกด้าน ระดับเดียวกัน', [.25, .32, .75, .32]), preset('body.paw', 'ความกว้างเท้าหน้า', 'ขอบเท้าด้านหนึ่ง', 'ขอบเท้าอีกด้าน ระดับเดียวกัน', [.6, .97, .76, .97], 'fur', ''), preset('body.leg', 'ความกว้างขาหน้า', 'ขอบขาด้านหนึ่ง ครึ่งทางจากข้อศอกถึงพื้น', 'ขอบขาอีกด้าน ระดับเดียวกัน', [.6, .8, .74, .8]), preset('body.foreleg', 'ความยาวขาหน้า', 'ข้อศอกหน้า', 'พื้นที่อยู่ใต้ข้อศอกตรง ๆ', [.33, .66, .33, .98], 'fur', '')] },
   right: { name: 'ด้านขวา', cell: '2/3',
     place: 'ตั้งบอร์ดใหญ่ให้ฉากกับพื้น ชิดด้านหางของน้อง ในแนวเดียวกับกลางลำตัว กล้องสูงเท่ากึ่งกลางลำตัว',
-    care: 'ให้เห็นปลายเท้าครบและน้องยืนขนานกับบอร์ด', stand: STAND, presets: SIDE },
+    care: 'ให้เห็นปลายเท้าครบ และตัวน้องขนานกับบอร์ด', stand: STAND, presets: SIDE },
   back: { name: 'ด้านหลัง', cell: '3/2',
     place: 'ตั้งบอร์ดใหญ่ข้างสะโพก ทางขวาของภาพ ห่างจากกล้องเท่ากับสะโพก กล้องสูงเท่าสะโพก',
     care: 'อย่าติด Marker บนหางหรือขน', stand: STAND, presets: [preset('back.tailLength', 'ความยาวหาง', 'โคนหาง', 'ปลายหาง ตามท่าที่หางอยู่ ถ้าหางม้วนให้ดึงเหยียดก่อน', [.5, .4, .66, .2], 'fur', 'b'), preset('back.tail', 'ความกว้างหาง', 'ขอบหางด้านหนึ่ง ตรงที่กว้างสุด', 'ขอบหางอีกด้าน ตั้งฉากกับหาง', [.54, .27, .62, .33]), preset('back.hip', 'ความกว้างสะโพก', 'ขอบสะโพกซ้าย ตรงที่กว้างสุด', 'ขอบสะโพกขวา ระดับเดียวกัน', [.16, .45, .84, .45]), preset('back.shoulder', 'ความกว้างไหล่', 'ขอบไหล่ซ้าย ตรงที่กว้างสุด', 'ขอบไหล่ขวา ระดับเดียวกัน', [.3, .22, .7, .22]),
       preset('back.midL', 'กึ่งกลางถึงซ้าย', 'กลางโคนหาง', 'ขอบสะโพกซ้าย ระดับเดียวกัน', [.5, .4, .17, .4], 'fur', 'b'), preset('back.midR', 'กึ่งกลางถึงขวา', 'กลางโคนหาง', 'ขอบสะโพกขวา ระดับเดียวกัน', [.5, .4, .83, .4], 'fur', 'b')] },
 };
-// What this workshop writes down of every animal, in the order of its own sheets (one dog, three photos with 32 numbers on them): these come first everywhere, and the list page goes by them.
-const SHOP = 'front.ear front.crown front.eyeR front.gap front.nose front.muzzle front.head body.chest body.paw side.head side.face side.ear side.earWidth side.height side.withers side.rump side.nose side.whole side.length side.neck side.chest side.foreleg side.hindleg side.hock side.paw top.neck back.tailLength back.tail girth.neck girth.chest girth.leg girth.tail'.split(' ');
+// What this workshop writes down of every animal, in the order of its own sheets (seven dogs: whatever stood on the first one, and whatever came back on three or more): these come first everywhere, and the list page goes by them.
+const SHOP = 'front.ear front.crown front.eyeR front.gap front.nose front.muzzle front.head body.ruff body.chest body.paw side.head side.face side.brow side.muzzle side.ear side.earWidth side.tips side.height side.sit side.chin side.withers side.rump side.nose side.whole side.length side.neck side.chest side.foreleg side.hindleg side.hock side.paw side.hindpaw top.neck top.shoulder top.waist top.hip back.tailLength back.tail girth.neck girth.chest girth.leg girth.tail'.split(' ');
 const HELPS = ['body.leg', 'side.leg']; // not on those sheets, but the way round a leg is worked out from them
+// Four of those seven dogs sat or lay down. UNFIT = what a pose does not have, or what is only asked for in another one ('' = standing); AT = where the lines go on the picture of the animal in that pose.
+const UNFIT = { '': ['side.sit', 'side.chin'], sit: ['side.hindleg', 'side.hock'], lie: ['side.sit', 'side.foreleg', 'side.hindleg', 'side.hock'] }, fits = (code, pose) => !(UNFIT[pose] || UNFIT['']).includes(code);
+const AT = {
+  sit: { 'side.head': [.25, .1, .15, .33], 'side.face': [.04, .26, .23, .32], 'side.brow': [.29, .15, .15, .19], 'side.muzzle': [.04, .24, .14, .18], 'side.ear': [.26, .14, .26, .01], 'side.earWidth': [.21, .09, .31, .09], 'side.tips': [.26, .01, .26, .98], 'side.height': [.21, .1, .21, .98], 'side.sit': [.92, .93, .23, .1], 'side.chin': [.15, .33, .15, .98], 'side.withers': [.46, .28, .46, .98], 'side.rump': [.74, .54, .74, .98], 'side.nose': [.04, .25, .93, .8], 'side.whole': [.04, .25, .99, .92],
+    'side.length': [.19, .46, .93, .8], 'side.neck': [.38, .2, .18, .38], 'side.chest': [.52, .33, .37, .7], 'side.foreleg': [.34, .62, .34, .98], 'side.paw': [.23, .97, .34, .97], 'side.leg': [.25, .82, .34, .82], 'side.hindpaw': [.54, .97, .77, .97], 'side.tail': [.9, .93, .99, .9], 'body.chest': [.22, .56, .78, .56], 'back.tailLength': [.5, .93, .76, .96], 'back.tail': [.64, .89, .63, .99], 'back.hip': [.15, .7, .85, .7], 'back.shoulder': [.25, .4, .75, .4], 'back.midL': [.5, .7, .16, .7], 'back.midR': [.5, .7, .84, .7] },
+  lie: { 'side.head': [.24, .36, .13, .59], 'side.face': [.03, .51, .2, .58], 'side.brow': [.27, .41, .14, .46], 'side.muzzle': [.03, .5, .12, .44], 'side.ear': [.24, .4, .24, .27], 'side.earWidth': [.19, .35, .29, .35], 'side.tips': [.24, .27, .24, .98], 'side.height': [.19, .36, .19, .98], 'side.chin': [.13, .59, .13, .98], 'side.withers': [.45, .57, .45, .98], 'side.rump': [.78, .59, .78, .98], 'side.nose': [.03, .51, .94, .76], 'side.whole': [.03, .51, .99, .93],
+    'side.length': [.27, .74, .94, .76], 'side.neck': [.4, .53, .26, .7], 'side.chest': [.52, .56, .52, .96], 'side.paw': [.11, .97, .24, .97], 'side.hindpaw': [.66, .97, .86, .97], 'side.tail': [.92, .84, .99, .95], 'body.ruff': [.24, .62, .76, .62], 'body.chest': [.12, .82, .88, .82], 'body.paw': [.26, .97, .42, .97] } };
+const placeOf = (p, pose) => (AT[pose]?.[p.code] ? { at: AT[pose][p.code], pose } : { at: p.at, pose: '' });
 // Lengths round the body: name, width and depth of the place, both measured in photos.
 const GIRTH = { 'girth.neck': ['รอบคอ', 'top.neck', 'side.neck'], 'girth.chest': ['รอบอก', 'body.chest', 'side.chest'], 'girth.leg': ['รอบขาหน้า', 'body.leg', 'side.leg'], 'girth.tail': ['รอบหาง', 'back.tail', 'back.tail'] };
 const presetOf = code => Object.values(VIEWS).flatMap(v => v.presets).find(p => p.code === code), labelOf = code => GIRTH[code]?.[0] || presetOf(code)?.label, titleOf = view => VIEWS[view]?.name || 'รอบตัวและสายวัด';
 // How much nearer to the camera than the sheet a line lies when the sheet stands where `place` says, and give or take, in mm for a small animal. A near leg, a nose or a back seen from above is never level with the sheet, and
 // 0 ±10 would be a wrong number with a narrow margin. It only fills in the boxes under the line; whoever has a ruler puts them right.
 // ponytail: guessed from the photos of one dog, set them from real animals once there are some.
-const NEAR = { 'side.foreleg': [40, 25], 'side.hindleg': [40, 25], 'side.hock': [40, 25], 'side.paw': [40, 25], 'side.leg': [40, 25], 'side.ear': [50, 30], 'side.earWidth': [50, 30], 'side.face': [25, 25], 'front.ear': [-20, 20], 'front.ears': [-20, 20], 'front.crown': [-20, 20], 'front.head': [-25, 25], 'front.face': [0, 20], 'front.muzzle': [20, 20], 'front.nose': [35, 35], 'front.chest': [-20, 30],
-  'body.chest': [0, 20], 'body.paw': [15, 15], 'back.tail': [20, 20], 'back.tailLength': [20, 20], 'back.shoulder': [-250, 80], 'top.neck': [250, 60], 'top.head': [280, 60], 'top.shoulder': [180, 60], 'top.hip': [170, 60], 'top.back': [240, 60] };
+const NEAR = { 'side.foreleg': [40, 25], 'side.hindleg': [40, 25], 'side.hock': [40, 25], 'side.paw': [40, 25], 'side.leg': [40, 25], 'side.hindpaw': [40, 25], 'side.brow': [25, 25], 'side.ear': [50, 30], 'side.earWidth': [50, 30], 'side.face': [25, 25], 'front.ear': [-20, 20], 'front.ears': [-20, 20], 'front.crown': [-20, 20], 'front.head': [-25, 25], 'front.face': [0, 20], 'front.muzzle': [20, 20], 'front.nose': [35, 35], 'front.chest': [-20, 30],
+  'body.chest': [0, 20], 'body.paw': [15, 15], 'back.tail': [20, 20], 'back.tailLength': [20, 20], 'back.shoulder': [-250, 80], 'top.neck': [250, 60], 'top.head': [280, 60], 'top.shoulder': [180, 60], 'top.waist': [175, 60], 'top.hip': [170, 60], 'top.back': [240, 60] };
 function nearOf(pet, code) { // null = level with the sheet. Seen from above, the heights measured from the side say it better than the size of the animal
   if (!NEAR[code]) return null; const up = { s: 1, m: 1.6, l: 2.4 }[pet.size] || 1.6, all = code.startsWith('top.') ? summary(pet).flatMap(v => v.rows) : [], has = c => all.find(r => r.m.code === c && r.mm != null && !r.pose)?.mm, [head, back, rump, deep] = ['side.height', 'side.withers', 'side.rump', 'side.chest'].map(has);
-  const known = { 'top.head': head && [head - 60 * up, 40 * up], 'top.neck': back && [back, 40 * up], 'top.shoulder': back && deep && [back - deep / 2, 25 * up], 'top.hip': (rump || back) && deep && [(rump || back) - deep / 2, 30 * up], 'top.back': back && [back, 15 * up] }[code]; return (known || NEAR[code].map(v => v * up)).map(Math.round);
+  const known = { 'top.head': head && [head - 60 * up, 40 * up], 'top.neck': back && [back, 40 * up], 'top.shoulder': back && deep && [back - deep / 2, 25 * up], 'top.waist': back && deep && [back - deep / 2, 30 * up], 'top.hip': (rump || back) && deep && [(rump || back) - deep / 2, 30 * up], 'top.back': back && [back, 15 * up] }[code]; return (known || NEAR[code].map(v => v * up)).map(Math.round);
 }
 // These are the same however the body is held. Everything else belongs to the pose it was measured in, and to none when the animal was bent.
-const STILL = new Set(['side.muzzle', 'side.ear', 'side.earWidth', 'side.head', 'side.face', 'side.paw', 'body.paw', 'back.tail', 'front.crown', 'front.gap', 'front.face', 'top.head', 'front.head', 'front.eyes', 'front.eyeL', 'front.eyeR', 'front.muzzle', 'front.nose', 'front.ears', 'front.ear']), spoilt = (code, posture) => posture === 'bent' && !!code && !STILL.has(code);
+const STILL = new Set(['side.muzzle', 'side.ear', 'side.earWidth', 'side.head', 'side.face', 'side.brow', 'side.paw', 'side.hindpaw', 'body.paw', 'back.tail', 'front.crown', 'front.gap', 'front.face', 'top.head', 'front.head', 'front.eyes', 'front.eyeL', 'front.eyeR', 'front.muzzle', 'front.nose', 'front.ears', 'front.ear']), spoilt = (code, posture) => posture === 'bent' && !!code && !STILL.has(code);
 // A view can be photographed in several rounds: the first is filed under its own name, later ones as left~2, left~3. No round ever takes another one's place.
 const baseOf = key => key.split('~')[0], viewOf = key => VIEWS[baseOf(key)], roundOf = key => +(key.split('~')[1] || 1), isKey = key => /^[a-z]+(~[1-9]\d{0,2})?$/.test(key) && !!viewOf(key) && !/~1$/.test(key);
 const roundsOf = (pet, view) => Object.keys(pet.shots).filter(k => baseOf(k) === view).sort((a, b) => roundOf(a) - roundOf(b)), nameOf = key => (viewOf(key)?.name || key) + (roundOf(key) > 1 ? ` รอบที่ ${roundOf(key)}` : '');
 // What the spots lie on. From a photo alone only the outside of the coat is known, so that is what a number is unless somebody says otherwise; no fur is ever subtracted.
 const SURFACE = { fur: 'ขอบขนด้านนอก', skin: 'ผิวที่มองเห็น', touch: 'คลำถึงตัวแล้วติดเครื่องหมาย' }, surfaceText = m => SURFACE[m.on] || 'ไม่ได้ระบุผิว';
-const POSTURE = { sit: 'นั่ง', lie: 'นอน', bent: 'ก้มหัวหรือบิดตัว' }; // nothing = as the view asks for
+const POSTURE = { sit: 'นั่ง', lie: 'หมอบ', bent: 'ก้มหัวหรือบิดตัว' }; // nothing = as the view asks for
 const UNSEEN = { fur: 'ขนบังจุด', hid: 'มีอะไรบัง', guess: 'กะเอา' }; // m.seen, per end
 const LEVEL = { pass: 'ผ่าน', rough: 'ประมาณการ', no: 'ยังใช้ไม่ได้' }; // see accept()
 const ANDROID = /Android/i.test(navigator.userAgent), CAMERA = ANDROID ? 'กล้องของเครื่อง' : 'กล้อง iPhone ', BROWSER = ANDROID ? 'Chrome' : 'Safari';
@@ -308,22 +318,22 @@ function summary(pet) {
     for (const key of roundsOf(pet, view)) { const shot = pet.shots[key]; for (const [i, m] of shot.measures.entries()) { const name = m.code || m.label, id = [name, m.on, shot.posture, ...((!m.code && [OTHER, NAMELESS].includes(name)) || twice(name) ? [key, i] : [])].join('|'); groups.set(id, [...(groups.get(id) || []), { m, key, posture: shot.posture }]); } }
     return { view, rows: [...groups.values()].map(list => {
       const { m, key, posture } = list.at(-1), spoiled = spoilt(m.code, posture), r = spoiled ? null : aggregateSessions(list.map(q => q.m)), furs = list.map(q => q.m).findLast(q => q.on === 'fur' && q.furs)?.furs, kept = r ? list.filter((q, i) => q.m.mm != null && !r.out.includes(i)).map(q => q.m) : [], rough = kept.filter(q => q.level !== 'pass');
-      const level = !r ? 'no' : r.split || r.margin > PASS(r.mm) || rough.length * 2 >= kept.length ? 'rough' : 'pass', main = r?.split ? 'split' : rough[0]?.main || 'spots', [why, mend] = level === 'no' ? (spoiled ? ['น้องก้มหัวหรือบิดตัวในรูปนี้', 'ถ่ายใหม่ตอนยืน นั่ง หรือนอนตัวตรง'] : [WHY[m.bad], MEND[m.bad]]) : level === 'rough' ? ROUGH[main] : [];
+      const level = !r ? 'no' : r.split || r.margin > PASS(r.mm) || rough.length * 2 >= kept.length ? 'rough' : 'pass', main = r?.split ? 'split' : rough[0]?.main || 'spots', [why, mend] = level === 'no' ? (spoiled ? ['น้องก้มหัวหรือบิดตัวในรูปนี้', 'ถ่ายใหม่ตอนยืน นั่ง หรือหมอบตัวตรง'] : [WHY[m.bad], MEND[m.bad]]) : level === 'rough' ? ROUGH[main] : [];
       return { label: m.label, m, key, pose: posture || '', bare: r && underFur(r, furs), surface: surfaceText(m), posture: POSTURE[posture], stereo: kept.length > 0 && kept.every(q => q.stereo), ...r, tape: pet.tape?.[m.code], rounds: list.length, odd: r ? r.out.map(i => roundOf(list[i].key)) : [], level, why, mend };
     }) };
   }).filter(v => v.rows.length), more = byTape(pet, views.flatMap(v => v.rows)); return more.length ? [...views, { view: 'girth', rows: more }] : views;
 }
 // What no photo shows from one side: the way round, as an oval of the width and the depth measured in photos, and what somebody read off a tape. pet.tape = { code: mm }. A tape wins over the oval, a line in a photo over a tape.
-// The dog on this workshop's own sheets: neck 12 by 15 cm makes 42.6 (its tape said 43), chest 17 by 17 makes 53.4 (52).
-// ponytail: 5% for a body that is no oval and a tape that presses the coat flat, 5 mm for a tape. Set both once there are readings.
-const OVAL = 0.05, TAPE_ERR = 5, around = (w, d) => { const [a, b] = [w / 2, d / 2], h = ((a - b) / (a + b)) ** 2; return Math.PI * (a + b) * (1 + 3 * h / (10 + Math.sqrt(4 - 3 * h))); };
+// On this workshop's own sheets, by the oval and by the tape, in cm: neck 42.6 and 43, chest 53.4 and 52, hips 55.0 and 55. Where the coat stands off the body the tape presses it flat: a ruff 66 and 57, a tail 15.7 and 12.
+// ponytail: 5% for neck and chest, more where it is mostly hair, 5 mm for a tape; from five readings. Set them again once there are more.
+const OVAL = { 'girth.leg': 0.15, 'girth.tail': 0.25 }, TAPE_ERR = 5, around = (w, d) => { const [a, b] = [w / 2, d / 2], h = ((a - b) / (a + b)) ** 2; return Math.PI * (a + b) * (1 + 3 * h / (10 + Math.sqrt(4 - 3 * h))); };
 function byTape(pet, rows) {
   const used = rows.filter(r => r.mm != null), made = (code, more) => ({ label: labelOf(code), m: { code, on: 'fur' }, key: null, pose: '', rounds: 1, odd: [], ...more });
   return SHOP.flatMap(code => {
     const tape = pet.tape?.[code], [, wide, deep] = GIRTH[code] || [], pair = wide && used.filter(r => r.m.code === wide).flatMap(a => used.filter(b => b.m.code === deep && b.pose === a.pose).map(b => [a, b]))[0];
     if (tape) return used.some(r => r.m.code === code) ? [] : made(code, { mm: tape, margin: Math.max(TAPE_ERR, 0.01 * tape), level: 'pass', surface: 'วัดด้วยสาย' }); if (!pair) return [];
-    const [a, b] = pair, mm = around(a.mm, b.mm), margin = Math.hypot(around(a.mm + a.margin, b.mm) - mm, around(a.mm, b.mm + b.margin) - mm, OVAL * mm);
-    return made(code, { mm, margin, pose: a.pose, posture: a.posture, level: 'rough', surface: 'คิดจากความกว้างกับความหนา', why: 'คิดเป็นวงรี ยังไม่ได้พันสาย', mend: 'พันสายวัดแล้วกรอกใน “ใบวัดของร้าน”' });
+    const [a, b] = pair, mm = around(a.mm, b.mm), margin = Math.hypot(around(a.mm + a.margin, b.mm) - mm, around(a.mm, b.mm + b.margin) - mm, (OVAL[code] || 0.05) * mm);
+    return made(code, { mm, margin, pose: a.pose, posture: a.posture, level: 'rough', surface: 'คิดจากความกว้างกับความหนา', why: 'คิดเป็นวงรี ยังไม่ได้พันสาย ถ้าขนฟู สายที่กดขนจะอ่านน้อยกว่านี้ได้ราว 15%', mend: 'พันสายวัดแล้วกรอกใน “ใบวัดของร้าน”' });
   });
 }
 const about = r => [r.surface, r.tape && `สายวัด ${lengthText(r.tape)} มม.`, r.posture && `ท่า${r.posture}`, r.stereo && 'จาก 2 รูป', r.bare && `ตัวจริงใต้ขนราว ${briefText(r.bare).join(' ±')} มม.`, r.rounds > 1 && `วัด ${r.rounds} รอบ`, r.odd.length && `ไม่นับรอบที่ ${r.odd.join(', ')} เพราะต่างจากรอบอื่นมาก`].filter(Boolean).join(', ');
@@ -362,7 +372,7 @@ async function petScreen(id) {
       rows.length > 0 && el('small', {}, '“ผ่าน” คือค่า ± ไม่เกิน 3% ของความยาว เส้นสั้นกว่า 17 ซม. ไม่เกิน 5 มม. และเส้นสั้นกว่า 5 ซม. ไม่เกิน 10% ± รวมการอ่าน Marker การวางจุด ค่าเลนส์ ขนาดแผ่นที่พิมพ์ และระยะเหลื่อมตามช่อง ± ของเส้นที่วัดจากรูปเดียว ไม่รวมน้องขยับระหว่างสองรูป และความหนาของขน ทุกค่าเป็นระยะตรงจากจุดถึงจุด'),
       el('label', {}, 'บันทึกเพิ่มเติม', el('textarea', { rows: 3, value: pet.note, onchange: e => { pet.note = e.target.value; savePet(pet); } })),
       el('div', { className: 'row' },
-        button(`ใบวัดของร้าน ${shopRows(pet).filter(q => q.r || q.tape).length}/${SHOP.length}`, () => (location.hash = `/${id}/list`), 'main'), rows.length > 0 && button('ใบงานสักหลาด', () => (location.hash = `/${id}/work`)), rows.length > 0 && button('แชร์ค่าที่วัดได้', () => shareText(pet)), !rows.length && button('ขอรูปจากลูกค้า', () => askClient(pet)),
+        button(`ใบวัดของร้าน ${shopRows(pet).filter(q => q.r || q.tape).length}/${shopRows(pet).length}`, () => (location.hash = `/${id}/list`), 'main'), rows.length > 0 && button('ใบงานสักหลาด', () => (location.hash = `/${id}/work`)), rows.length > 0 && button('แชร์ค่าที่วัดได้', () => shareText(pet)), !rows.length && button('ขอรูปจากลูกค้า', () => askClient(pet)),
         button('ถ่ายรอบตัว 3 รอบ (โมเดล 3D)', () => askRounds(pet)), button('สำรองเฉพาะตัวนี้', () => backup(id)),
         button('เปลี่ยนชื่อ', async () => { const n = prompt('ชื่อใหม่', pet.name)?.trim(); if (n) { pet.name = n.slice(0, 60); await savePet(pet); petScreen(id); } }),
         button('ลบโปรไฟล์', async () => {
@@ -379,21 +389,25 @@ async function shareText(pet) {
 
 // ---------- capture ----------
 function capture(pet, key, second) { // second = add or replace only the second photo of this view
-  const v = viewOf(key), shot = pet.shots[key], live = navigator.mediaDevices?.getUserMedia;
+  const shot = pet.shots[key];
   if (second ? shot.measures.some(m => m.a2 || m.b2) && !confirm('ถ่ายรูปที่ 2 ใหม่จะลบจุดที่วางไว้ในรูปที่ 2 ต้องชี้จุดเดิมในรูปใหม่อีกครั้ง ตัวเลขจึงจะขึ้น ถ่ายใหม่ไหม') : shot?.measures.length && !confirm('ถ่ายใหม่จะลบรูปเดิมและค่าที่วัดในมุมนี้ ถ่ายใหม่เลยไหม')) return;
+  capture1(pet, key, second);
+}
+function capture1(pet, key, second) { // the dialog itself; opened again when the pose is changed in it
+  const v = viewOf(key), live = navigator.mediaDevices?.getUserMedia, pose = pet.work?.pose || '';
   const input = el('input', { type: 'file', accept: 'image/jpeg,image/png', multiple: !second, hidden: true, onchange: () => { const f = [...input.files].slice(0, 2); if (f.length) { d.close(); second ? addSecond(pet, key, f[0], 'file') : newShot(pet, key, f, 'file'); } } });
   pet.size ||= pet.species === 'แมว' ? 's' : 'm';
   const far = el('small', {}), tellDistance = () => { const [near, away] = [false, true].map(f => guideFor(baseOf(key), pet.size, f)?.dist / 10), wide = ['left', 'right'].includes(baseOf(key)); far.textContent = away ? `ยืนห่าง ${away.toFixed(0)} ซม. ใช้ 2x${wide ? ' ถือมือถือแนวนอน' : ''} จะเพี้ยนน้อยกว่ายืนใกล้ กล้องในแอปซูมให้เอง ถ้าที่แคบ ยืนห่าง ${near.toFixed(0)} ซม. ใช้ 1x` : `ยืนห่าง ${near.toFixed(0)} ซม. ใช้ 1x${wide ? ' ถือมือถือแนวนอน' : ''}`; }; tellDistance();
   const size = el('select', { onchange: () => { pet.size = size.value; savePet(pet); tellDistance(); } }, Object.entries(SIZES).map(([k, t]) => el('option', { value: k, selected: k === pet.size }, t)));
   const open = (text, mode, main) => button(text, () => { d.close(); liveCamera(pet, key, mode); }, main);
   const d = dialog(el('h2', {}, second ? 'ถ่ายรูปที่ 2' : `ถ่าย${nameOf(key)}`),
-    !second && el('p', {}, `ท่าน้อง: ${v.stand}`), el('p', {}, second ? 'ก้าวไปด้านข้างให้มุมต่างจากรูปแรกราว 40° ยืนห่าง 1.5 เมตรให้ก้าวราว 1 เมตร ยืนห่าง 2 เมตรให้ก้าวราว 1.4 เมตร แล้วเล็งที่เดิม' : v.place),
+    !second && el('label', {}, 'ท่าของน้อง ให้ตรงกับท่าที่จะทำชิ้นงาน', el('select', { onchange: async e => { pet.work = { ...pet.work, pose: e.target.value || undefined }; await savePet(pet); d.close(); capture1(pet, key); } }, [['', 'ยืน'], ['sit', 'นั่ง'], ['lie', 'หมอบ']].map(([k, t]) => el('option', { value: k, selected: k === pose }, t)))), !second && el('p', {}, `ท่าน้อง: ${standOf(v, pose)}`), el('p', {}, second ? 'ก้าวไปด้านข้างให้มุมต่างจากรูปแรกราว 40° ยืนห่าง 1.5 เมตรให้ก้าวราว 1 เมตร ยืนห่าง 2 เมตรให้ก้าวราว 1.4 เมตร แล้วเล็งที่เดิม' : v.place),
     el('p', { className: 'note' }, second ? 'น้องต้องอยู่ท่าเดิม ห้ามขยับแผ่น Marker และต้องเห็นแผ่นเดิมในรูป' : v.care),
     !second && el('label', {}, 'ขนาดตัวน้อง', size), !second && far,
     live && (second ? open('เปิดกล้อง', 'second', 'main') : [open('ถ่าย 2 รูปต่อกัน (แม่นกว่า)', 'pair', 'main'), open('ถ่ายรูปเดียว', 'one', '')]),
     button(`ใช้${CAMERA}หรือเลือกรูป`, () => input.click(), live ? '' : 'main'),
     el('small', {}, second ? 'ใช้เลนส์เดียวกับรูปแรก' : `กล้องในแอปมีกรอบบอกตำแหน่ง ส่วน${CAMERA}ไม่มีกรอบแต่รูปคมกว่า เหมาะกับจุดเล็กหรือไกลแผ่น เช่น ดวงตา หรือหัวของน้องตัวใหญ่ เลือก 2 รูปพร้อมกันได้ ใช้รูปต้นฉบับ อย่าตัดขอบ ใช้เลนส์ 1x หรือ 2x ห้ามใช้ 0.5x`),
-    !second && ['left', 'right'].includes(baseOf(key)) && el('details', {}, el('summary', {}, 'ท่าที่ทำให้ค่าผิด'), el('div', { className: 'poses' }, Object.entries(WRONG).map(([k, t]) => el('figure', {}, ghost(k), el('figcaption', {}, t))))),
+    !second && !pose && ['left', 'right'].includes(baseOf(key)) && el('details', {}, el('summary', {}, 'ท่าที่ทำให้ค่าผิด'), el('div', { className: 'poses' }, Object.entries(WRONG).map(([k, t]) => el('figure', {}, ghost(k), el('figcaption', {}, t))))),
     el('details', {}, el('summary', {}, 'ให้ Sony A7C ส่งรูปเข้ามือถือเองทุกครั้งที่กดชัตเตอร์'), el('ol', { className: 'steps' }, ['ลงแอป Transfer & Tagging ของ Sony ในมือถือ เปิดเมนู Import Guide แล้วเลือก Personal Hotspot', 'เปิดบลูทูธของกล้องที่ MENU > Network > Bluetooth Settings แล้วกด Write to the camera ในแอป เพื่อส่งค่าเชื่อมต่อเข้ากล้อง', 'เปิดฮอตสปอตของมือถือ แล้วให้กล้องต่อที่ MENU > Network > Wi-Fi Settings', 'MENU > Network > FTP Transfer Func. ตั้ง FTP Function และ Auto Trans When Shot เป็น On', 'รอให้กล้องต่อติดก่อนค่อยถ่าย แล้วเลือกรูปที่เข้ามาด้วยปุ่มด้านบน' + (ANDROID ? '' : ' บน iPhone ให้เปิดแอปของ Sony ค้างไว้จนรูปเข้าครบ แล้วค่อยกลับมาที่นี่')].map(t => el('li', {}, t))), el('small', {}, 'ชื่อเมนูในกล้องอาจต่างไปเล็กน้อยตามรุ่นของซอฟต์แวร์กล้อง')),
     el('details', {}, el('summary', {}, 'ใช้รูปจาก Sony A7C หรือ POCO F7'), el('small', {}, 'Sony: ตั้งสัดส่วนภาพ 3:2 บันทึก JPEG เปิดแก้ความบิดเบี้ยวของเลนส์ในกล้อง (Lens Comp.) เป็น Auto ใช้เลนส์ช่วง 50–70 มม. ส่งรูปเข้ามือถือด้วยแอปของ Sony แบบขนาดเต็ม แล้วเลือกรูปตรงนี้ ส่วน POCO: สัดส่วน 4:3 ใช้ 1x ห้ามซูม ทั้งสองกล้องอย่าตัดขอบหรือแต่งรูปก่อน')), input, button('ยกเลิก', () => d.close(), 'quiet'));
 }
@@ -462,7 +476,7 @@ const short = (photo, board, need) => board && boardPoints(photo.markers, board)
 const newShot = (pet, key, blobs, source, { lens, zoom, board, need = [1, 1], room, draft, paper = paperCopy(paperNow()) } = {}) => busy('กำลังหา Marker…', async () => {
   const { photo, thumb } = await analyse(blobs[0], source, lens, zoom), second = blobs[1] && (await analyse(blobs[1], source, lens, zoom)).photo, seen = boardsIn(photo.markers).filter(b => !second || boardsIn(second.markers).includes(b));
   if (short(photo, board, need[0]) || (second && short(second, board, need[1]))) throw new Error(REDO);
-  const shot = { ...photo, board: board || seen[0] || boardsIn(photo.markers)[0] || null, ...paper, taken: Date.now(), thumb, measures: [], ...(room && { room }), ...(second && { second }) };
+  const shot = { ...photo, board: board || seen[0] || boardsIn(photo.markers)[0] || null, ...paper, taken: Date.now(), thumb, measures: [], ...(pet.work?.pose && { posture: pet.work.pose }), ...(room && { room }), ...(second && { second }) };
   await commitShot(pet, key, shot, [await pack(blobs[0]), blobs[1] ? await pack(blobs[1]) : null], draft);
 });
 const onePhoto = ({ second, ...shot }) => ({ ...shot, measures: shot.measures.map(({ a2, b2, ...m }) => ({ ...m, ...(a2 && b2 && { lost: true }) })) }); // the shot without its second photo
@@ -570,7 +584,7 @@ async function liveCamera(pet, key, mode) { // mode: one photo, a pair, or only 
     const seen = solveView(live, board, scale), verdict = performance.now() < settled ? { ok: false, text: 'กำลังซูม…' } : loaded ? (markers.flaw && seen ? { ok: false, text: ROUGH[markers.flaw][0] + ' ' + { blur: 'ถือให้นิ่งหรือเข้าใกล้ขึ้น', dark: 'เพิ่มแสง', bright: 'หันแผ่นหลบแสง' }[markers.flaw] } : judge(seen)) : { ok: false, text: 'กำลังโหลดตัวตรวจ Marker…' };
     if (verdict.ok) goodUntil = performance.now() + 500; // a missed frame should not snatch the button away
     const ready = performance.now() < goodUntil;
-    drawGuide(g, S, [ox, oy, live.w * k, live.h * k], { view: baseOf(key), verdict: { ...verdict, ok: ready }, sheet: outline(target(), cam, pageOf(board)),
+    drawGuide(g, S, [ox, oy, live.w * k, live.h * k], { view: baseOf(key), pose: mode === 'second' ? pet.shots[key].posture : pet.work?.pose, verdict: { ...verdict, ok: ready }, sheet: outline(target(), cam, pageOf(board)),
       animal: animal() && outline(target(), cam, animal()), label: guide.label, sheetLabel: 'แผ่น Marker ตรงนี้' });
 
     g.lineWidth = 3; g.strokeStyle = '#FFCE3A';
@@ -591,7 +605,7 @@ async function liveCamera(pet, key, mode) { // mode: one photo, a pair, or only 
 
 // ---------- measuring ----------
 // Two photos and an animal that moved in between: which part of it did, and what is still good. Said from the lines themselves: spots that do not meet have moved.
-const UPRIGHT = ['side.height', 'side.withers', 'side.rump', 'side.hock'], partOf = code => (!code ? null : /^front\.|^side\.(head|face|ear|muzzle)/.test(code) ? 'หัว' : /tail/i.test(code) ? 'หาง' : /leg|hock|paw/i.test(code) ? 'ขา' : 'ลำตัว');
+const UPRIGHT = ['side.height', 'side.tips', 'side.chin', 'side.withers', 'side.rump', 'side.hock'], partOf = code => (!code ? null : /^front\.|^side\.(head|face|brow|ear|muzzle)/.test(code) ? 'หัว' : /tail/i.test(code) ? 'หาง' : /leg|hock|paw/i.test(code) ? 'ขา' : 'ลำตัว');
 function whoMoved(measures) {
   const parts = list => [...new Set(list.map(m => partOf(m.code)).filter(Boolean))], moved = parts(measures.filter(m => m.bad === 'gap')), still = parts(measures.filter(m => m.stereo && !m.bad)).filter(p => !moved.includes(p));
   return moved.length && still.length ? el('p', { className: 'note' }, `ระหว่างสองรูป ${moved.join(' และ')}ขยับ แต่${still.join(' และ')}นิ่ง ค่าของ${still.join(' และ')}ใช้ได้ ส่วน${moved.join(' และ')}ให้กด “กลับไปใช้รูปเดียว” ที่เส้นนั้น หรือถ่ายรูปที่ 2 ใหม่`) : '';
@@ -794,7 +808,7 @@ async function measureScreen(id, key) { // here is read before the first wait: w
 
   // --- list under the photo ---
   async function addMeasure(p) { // p = one of the view's presets, a line somebody named in another round, or only a name
-    const { code, label, on, at } = p.label ? p : { label: p, on: 'fur' }, base = baseOf(key);
+    const { code, label, on } = p.label ? p : { label: p, on: 'fur' }, at = p.at && placeOf(p, shot.posture).at, base = baseOf(key);
     await flip(0); if (pic) return;
     // Taken inside the frame, the animal is about where the frame was: the line starts at its place, close up, where a finger is steadier in millimetres.
     let ends; if (at && shot.room && V[0] && shot.board === LAYOUT[base].board) {
@@ -839,7 +853,7 @@ async function measureScreen(id, key) { // here is read before the first wait: w
   function rows() {
     const named = new Map(all.flatMap(k => pet.shots[k].measures).filter(m => !m.code && ![OTHER, NAMELESS].includes(m.label) && !view.presets.some(p => p.label === m.label)).map(m => [m.label, { label: m.label, on: m.on || 'fur' }])); // own names from the other rounds, to measure the same thing again
     const used = new Set(shot.measures.flatMap(m => [m.code, m.label])), any = shot.measures.length, pose = el('select', { onchange: e => { if (e.target.value) shot.posture = e.target.value; else delete shot.posture; save(); rows(); } }, el('option', { value: '' }, 'ท่าตามที่แนะนำ'), Object.entries(POSTURE).map(([k, t]) => el('option', { value: k, selected: k === shot.posture }, t)));
-    const free = view.presets.filter(p => !used.has(p.code) && !used.has(p.label) && !spoilt(p.code, shot.posture)), own = [...SHOP, ...HELPS].map(c => free.find(p => p.code === c)).filter(Boolean), add = (p, look) => button('+ ' + (p.label || p), () => addMeasure(p), look);
+    const free = view.presets.filter(p => !used.has(p.code) && !used.has(p.label) && !spoilt(p.code, shot.posture)), own = [...SHOP, ...HELPS].filter(c => fits(c, shot.posture)).map(c => free.find(p => p.code === c)).filter(Boolean), add = (p, look) => button('+ ' + (p.label || p), () => addMeasure(p), look);
     list.replaceChildren(
       el('div', { className: 'chips' }, rounds(), any > 0 && roundOf(all.at(-1)) < 999 && button('+ วัดรอบใหม่', () => capture(pet, `${baseOf(key)}~${roundOf(all.at(-1)) + 1}`))),
       shot.second ? el('div', { className: 'tabs' }, [0, 1].map(i => el('button', { type: 'button', className: i === pic ? 'main' : '', 'aria-pressed': String(i === pic), disabled: !blobs[i], onclick: () => flip(i) }, `รูปที่ ${i + 1}`)))
@@ -892,9 +906,9 @@ async function measureScreen(id, key) { // here is read before the first wait: w
     const seen = ['a', 'b'].map(e => el('label', {}, `ปลาย ${e.toUpperCase()}`, el('select', { 'aria-label': `ปลาย ${e.toUpperCase()} เห็นชัดไหม`, onchange: ({ target }) => { const s = { ...m.seen, [e]: target.value }; if (!s[e]) delete s[e]; if (Object.keys(s).length) m.seen = s; else delete m.seen; update(m); save(); } }, el('option', { value: '' }, 'เห็นชัด'), Object.entries(UNSEEN).map(([k, t]) => el('option', { value: k, selected: m.seen?.[e] === k }, t)))));
     tell1(); return el('details', { className: 'def', open: !!(m.furs || m.seen) }, el('summary', {}, 'ความหนาขน และจุดที่มองไม่เห็น'), el('div', { className: 'stack' }, ends && both('ขนหนากี่ มม. แหวกขนแล้วเสียบไม้บรรทัดถึงผิว', depth), said, both('เห็นจุดที่วางชัดไหม', seen)));
   }
-  function picture1({ at: [x1, y1, x2, y2] }) { // the animal of the shooting guide with the line on it
-    const c = el('canvas', { width: 192, height: 192, role: 'img', 'aria-label': 'ภาพตัวอย่างตำแหน่ง A และ B' }), g = c.getContext('2d'), P = (x, y) => [16 + (baseOf(key) === 'right' ? 1 - x : x) * 160, 16 + y * 160], [a, b] = [P(x1, y1), P(x2, y2)];
-    g.globalAlpha = 0.45; g.drawImage(ghost(baseOf(key)), 16, 16, 160, 160); g.globalAlpha = 1; g.strokeStyle = g.fillStyle = '#FFCE3A'; g.lineWidth = 6; g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); g.font = '600 26px Bai,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  function picture1(p) { // the animal of the shooting guide with the line on it
+    const { at: [x1, y1, x2, y2], pose } = placeOf(p, shot.posture), c = el('canvas', { width: 192, height: 192, role: 'img', 'aria-label': 'ภาพตัวอย่างตำแหน่ง A และ B' }), g = c.getContext('2d'), P = (x, y) => [16 + (baseOf(key) === 'right' ? 1 - x : x) * 160, 16 + y * 160], [a, b] = [P(x1, y1), P(x2, y2)];
+    g.globalAlpha = 0.45; g.drawImage(ghost(baseOf(key), pose), 16, 16, 160, 160); g.globalAlpha = 1; g.strokeStyle = g.fillStyle = '#FFCE3A'; g.lineWidth = 6; g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); g.font = '600 26px Bai,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
     const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; for (const [t, p, s] of [['A', a, -1], ['B', b, 1]]) { g.beginPath(); g.arc(...p, 7, 0, 7); g.fill(); const q = [p[0] + s * (b[0] - a[0]) / L * 20, p[1] + s * (b[1] - a[1]) / L * 20].map(v => Math.max(13, Math.min(179, v))); g.lineWidth = 5; g.strokeStyle = '#0E4A3C'; g.strokeText(t, ...q); g.fillText(t, ...q); }
     return c;
   }

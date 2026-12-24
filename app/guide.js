@@ -88,29 +88,37 @@ const WRONG = { down: 'ก้มหัว ความสูงหัวแล�
   GHOST.crouch = [...GHOST.side.slice(0, 5).map(s => down(s, .24)), ['l', .29, .7, .2, .86, .06], ['l', .2, .86, .3, .98, .055], ['l', .83, .66, .94, .84, .06], ['l', .94, .84, .84, .98, .06], ['l', .87, .58, .98, .4, .045]];
   GHOST.turned = GHOST.side.map(([kind, ...v]) => [kind, ...v.map((n, i) => (kind === 'e' && i === 2 ? n * .55 : i % 2 || i > 3 && kind === 'l' || kind === 'e' && i > 1 ? n : .22 + n * .55))]);
 }
+// The same animal sitting and lying down; a view that looks much the same in every pose has no picture of its own.
+Object.assign(GHOST, {
+  'side-sit': [['p', .33, .15, .47, .26, .73, .52, .93, .8, .9, .97, .58, .97, .44, .78, .24, .66, .18, .46, .19, .3], ['e', .74, .78, .19, .2], ['e', .22, .2, .12, .11], ['e', .115, .25, .08, .055], ['p', .2, .12, .26, 0, .32, .16], ['l', .29, .6, .27, .97, .06], ['l', .37, .6, .36, .97, .055], ['l', .57, .965, .78, .96, .055], ['l', .9, .94, .97, .92, .04]],
+  'side-lie': [['p', .25, .42, .4, .5, .52, .6, .5, .95, .3, .9, .25, .7, .17, .56], ['e', .6, .76, .34, .2], ['e', .2, .46, .11, .11], ['e', .1, .51, .075, .055], ['p', .18, .38, .24, .26, .3, .42], ['l', .42, .93, .14, .95, .055], ['l', .9, .88, .69, .95, .07], ['l', .92, .84, .97, .94, .045]],
+  'body-sit': [['e', .5, .56, .29, .3], ['e', .25, .84, .14, .13], ['e', .75, .84, .14, .13], ['e', .5, .17, .21, .16], ['p', .3, .14, .22, 0, .42, .05], ['p', .7, .14, .78, 0, .58, .05], ['l', .36, .6, .35, .97, .13], ['l', .64, .6, .65, .97, .13]],
+  'body-lie': [['e', .5, .8, .39, .19], ['e', .5, .5, .22, .19], ['p', .29, .46, .22, .3, .42, .36], ['p', .71, .46, .78, .3, .58, .36], ['l', .34, .85, .34, .96, .13], ['l', .66, .85, .66, .96, .13]],
+  'back-sit': [['e', .5, .7, .36, .29], ['e', .5, .42, .26, .26], ['e', .5, .14, .2, .12], ['p', .32, .12, .34, 0, .46, .06], ['p', .68, .12, .66, 0, .54, .06], ['l', .5, .94, .74, .96, .06]],
+});
 const ghosts = {};
-function ghost(view) { // drawn once, opaque, so overlapping shapes read as one figure when faded
-  if (ghosts[view]) return ghosts[view];
+function ghost(view, pose) { // drawn once, opaque, so overlapping shapes read as one figure when faded
+  const side = view === 'left' || view === 'right' ? 'side' : view, shape = pose && GHOST[`${side}-${pose}`] ? `${side}-${pose}` : side, kept = view + shape; if (ghosts[kept]) return ghosts[kept];
   const c = document.createElement('canvas'), N = c.width = c.height = 480, g = c.getContext('2d'), mirror = view === 'right';
   if (mirror) { g.translate(N, 0); g.scale(-1, 1); }
   g.fillStyle = g.strokeStyle = '#fff'; g.lineCap = 'round';
-  for (const [kind, ...v] of GHOST[view === 'left' || mirror ? 'side' : view]) {
+  for (const [kind, ...v] of GHOST[shape]) {
     const q = v.map(n => n * N); g.globalCompositeOperation = kind === 'o' ? 'destination-out' : 'source-over'; g.beginPath();
     if (kind === 'p') { for (let i = 0; i < q.length; i += 2) g.lineTo(q[i], q[i + 1]); g.fill(); }
     else if (kind === 'l') { g.lineWidth = q[4]; g.moveTo(q[0], q[1]); g.lineTo(q[2], q[3]); g.stroke(); }
     else { g.ellipse(q[0], q[1], q[2], q[3], 0, 0, 7); g.fill(); }
   }
-  return (ghosts[view] = c);
+  return (ghosts[kept] = c);
 }
 
 // g is already scaled to CSS pixels; S maps photo pixels to the screen; area = the picture's rectangle on screen.
-function drawGuide(g, S, area, { view, sheet, animal, label, sheetLabel, verdict }) {
+function drawGuide(g, S, area, { view, pose, sheet, animal, label, sheetLabel, verdict }) {
   const box = animal && { x: Math.min(...animal.map(p => S(p).x)), y: Math.min(...animal.map(p => S(p).y)), r: Math.max(...animal.map(p => S(p).x)), b: Math.max(...animal.map(p => S(p).y)) };
   const path = () => { g.beginPath(); sheet.map(S).forEach(p => g.lineTo(p.x, p.y)); g.closePath(); }, frame = () => { g.beginPath(); g.rect(box.x, box.y, box.r - box.x, box.b - box.y); };
   if (box) { g.save(); g.fillStyle = '#0009'; g.fillRect(...area); g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; path(); g.fill(); frame(); g.fill(); g.restore(); } // dim all but the two frames
   const good = verdict.ok, colour = good ? '#3BE08B' : '#fff';
   if (box) {
-    g.globalAlpha = 0.3; g.drawImage(ghost(view), box.x, box.y, box.r - box.x, box.b - box.y); g.globalAlpha = 1;
+    g.globalAlpha = 0.3; g.drawImage(ghost(view, pose), box.x, box.y, box.r - box.x, box.b - box.y); g.globalAlpha = 1;
     g.lineWidth = 3; g.strokeStyle = colour; frame(); g.stroke();
   }
   g.lineWidth = good ? 6 : 4; g.strokeStyle = colour; g.setLineDash(good ? [] : [12, 8]); path(); g.stroke(); g.setLineDash([]);
