@@ -304,13 +304,13 @@ const MOST_OFFSET = 0.8; // of the camera distance
 const LONE_REACH = 10, alone = v => v.pts.img.length <= 4, edge = ({ pts: { mm: [p, q] } }) => Math.hypot(p.x - q.x, p.y - q.y);
 const weak = (r, V) => r.bySheet > (V.some(alone) ? Math.max(3, 0.05 * r.mm) : Math.max(4, 0.1 * r.mm)) || V.some(v => alone(v) && r.mm > LONE_REACH * edge(v) + 1e-6);
 const offsetErr = m => m.offsetErr ?? 10; // mm; nobody lines a spot on an animal up with the sheet better than this by eye. 0 = the spot is known to lie there
-// How far the number may be used. 'pass' = the 95% margin is within 3% of the length (5 mm for short lines, 10% for those under 50 mm: 5 mm on an eye of 20 say nothing) and nothing is left unchecked: four corners of a lone marker
+// How far the number may be used. 'pass' = the 95% margin is within 5 mm, which is what this workshop asks of the camera (10 mm of its own hand), 10% for lines under 50 mm: 5 mm on an eye of 20 say nothing. And nothing is left unchecked: four corners of a lone marker
 // always fit, a marker that had to be left out says the picture has a fault, and a spot in photo 2 that slid along the line of sight of photo 1 shows nowhere in the maths, so somebody has to have said that the two are the same (see alike).
 // 'rough' = a number to go by, no more. 'no' = no number. main = what to put right first: that fault, or the largest part of the margin.
 // m.seen = { a, b }: what somebody said is in the way of that spot (UNSEEN in app.js), nothing = seen plainly.
 // A spot of photo 2 found by sameSpot() or compared by eye carries `like` = where the spot of photo 1 was at that moment. Moving either of them ends it.
 const alike = m => ['a', 'b'].every(e => { const l = m[e + '2']?.like; return l && l[0] === m[e].x && l[1] === m[e].y; });
-const PASS = mm => Math.max(Math.min(5, 0.1 * mm), 0.03 * mm);
+const PASS = mm => Math.min(5, 0.1 * mm);
 function accept(m, r, used) {
   m.parts = null; if (m.mm == null) return { level: 'no', main: m.bad || 'ends' };
   const fault = used.map(v => v.flaw).find(Boolean) || (m.seen?.a || m.seen?.b ? 'unseen' : used.some(v => v.unruled) ? 'print' : used.some(v => v.pts.odd != null) ? 'odd' : used.some(alone) ? 'lone' : m.stereo && !alike(m) ? 'alike' : null), parts = { offset: r.byOffset || 0, lens: r.byLens, spots: r.bySpots, sheet: r.bySheet, print: r.byPrint }, most = Object.keys(parts).reduce((a, b) => (parts[b] > parts[a] ? b : a)); m.parts = parts;
