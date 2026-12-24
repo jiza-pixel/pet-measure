@@ -217,11 +217,12 @@ function apart(v1, v2) {
 // The in-app camera does not name its lens: 24 to 34 mm is possible, depending on the phone and how much of the picture the video keeps.
 const LENS_GUESS = 0.12;
 const LENS_UNKNOWN = 1 / 3; // a picture without lens data, sent through a chat app say: it may as well come from the 0.5x camera, which stands twice as near. 1.5 sigma is half, see measure()
+const OTHER_LENS = 0.05; // the focal length in the files of other cameras: a round number, and a zoom lens draws in a little when it focuses near
 const CROPPED = 0.06; // share of the long side by which the middle of a cropped picture may be off; with a typed camera distance that is all there is to go by
 function solveView(photo, board, printScale) { // null when the board is not in the photo
   const seen = boardPoints(photo.markers, board, printScale); if (!seen.img.length) return null;
   const size = Math.hypot(photo.w, photo.h) / 5040, pts = sift(seen, Math.max(1, 1.5 * size)), H = homography(pts.mm, pts.img), depth = H && pts.mm.map(p => H[6] * p.x + H[7] * p.y + H[8]);
-  const live = photo.source === 'live', { bend, sigma } = fit(pts, H), whole = isWhole(photo), focalSigma = photo.known ? Math.hypot(whole || photo.source === 'live' ? 0.02 : 0.04, photo.known === 2 ? LENS_SURE : photo.taped && photo.taped.board !== board ? photo.focalErr || 0 : 0) : photo.f35 ? 0.01 : live ? LENS_GUESS : LENS_UNKNOWN, given = { f: photo.f, cx: photo.w / 2, cy: photo.h / 2 };
+  const live = photo.source === 'live', { bend, sigma } = fit(pts, H), whole = isWhole(photo), focalSigma = photo.known ? Math.hypot(whole || photo.source === 'live' ? 0.02 : 0.04, photo.known === 2 ? LENS_SURE : photo.taped && photo.taped.board !== board ? photo.focalErr || 0 : 0) : photo.f35 ? (photo.other ? OTHER_LENS : 0.01) : live ? LENS_GUESS : LENS_UNKNOWN, given = { f: photo.f, cx: photo.w / 2, cy: photo.h / 2 };
   if (!H || !depth.every(w => w * depth[0] > 0) || !(pose(H, given).distance > 0)) return null; // corners no camera could have seen: on one line, crossed over, mirrored
   // The lens helps to find the plane when the picture is as the camera took it, or when the camera distance was typed in. After cropping, neither the lens in
   // the file nor the middle is right, and a line on the sheet's plane, which needs neither, would be spoilt. When the corners flatly deny the lens (a chance of 1 in 10,000 or less), it is not used either,
@@ -231,7 +232,8 @@ function solveView(photo, board, printScale) { // null when the board is not in 
   return { board, pts, H: best, cam, pose: pose(best, cam), centre: centreOf(board, printScale), bend, bent: !!pts.torn || bend > Math.max(1.5, 2.5 * size), from: photo.known === 1 ? 'taped' : photo.known ? 'kept' : photo.f35 && whole ? 'file' : 'guess', scale: printScale, guessed: photo.source === 'file' && !photo.known && (denied || !(photo.f35 && whole)), focalSigma: denied ? Math.max(focalSigma, LENS_GUESS) : focalSigma };
 }
 // As large as an iPhone saves its photos. photo.whole is noted when a photo comes in, because larger ones are made smaller, cropped or not; without it only the smallest size can be told.
-const WHOLE = [[4032, 3024], [5712, 4284], [8064, 6048]].map(String), isWhole = ({ w, h, whole }) => whole ?? WHOLE[0] === String([Math.max(w, h), Math.min(w, h)]);
+// OTHERS = what the other cameras of this workshop save uncropped: POCO F7 (12 and 50 MP) and Sony A7C at 3:2 (L, M, S and the smallest with only the middle of the sensor in use). Another camera: add its sizes here.
+const WHOLE = [[4032, 3024], [5712, 4284], [8064, 6048]].map(String), OTHERS = [[4096, 3072], [8192, 6144], [6000, 4000], [3936, 2624], [3008, 2000], [1968, 1312]].map(String), isWhole = ({ w, h, whole }) => whole ?? WHOLE[0] === String([Math.max(w, h), Math.min(w, h)]);
 // Focal length in pixels that puts the lens `mm` from the middle of the sheet; null when no real lens would.
 function focalAt(photo, board, printScale, mm) {
   const v = solveView({ ...photo, source: 'file', whole: false, known: 0 }, board, printScale); // the lens is what is looked for, so it may not help
@@ -428,7 +430,7 @@ function boardHealth(photos, board, scale) {
 
 // Which camera of the phone a picture of the in-app camera comes from: its name, the size of the picture (another size may be another part of the sensor) and the zoom. A typed camera distance is reused only for the same key.
 const lensKey = ({ label, w, h, zoom }) => `${label || 'camera'} ${Math.min(w, h)}x${Math.max(w, h)}${zoom && Math.abs(zoom - 1) > 0.005 ? ' z' + zoom.toFixed(2) : ''}`;
-// What a JPEG says about itself: f35 = FocalLengthIn35mmFilm, w x h = the size it was taken at, by = the program that saved it. Null when it says nothing.
+// What a JPEG says about itself: f35 = FocalLengthIn35mmFilm, w x h = the size it was taken at, zoom = how far the camera enlarged the middle itself, by = the program that saved it. Null when it says nothing.
 function exif(buf) {
   try {
     const d = new DataView(buf);
@@ -437,18 +439,20 @@ function exif(buf) {
       if (d.getUint8(o + 1) !== 0xE1 || d.getUint32(o + 4) !== 0x45786966) continue;
       const t = o + 10, le = d.getUint16(t) === 0x4949;
       const find = (ifd, tag) => { for (let i = 0, n = d.getUint16(t + ifd, le); i < n; i++) { const e = t + ifd + 2 + i * 12; if (d.getUint16(e, le) === tag) return e + 8; } }, number = at => (at ? (d.getUint16(at - 6, le) === 3 ? d.getUint16(at, le) : d.getUint32(at, le)) || null : null);
-      const main = d.getUint32(t + 4, le), at = find(main, 0x8769), sub = at && d.getUint32(at, le), soft = find(main, 0x131), long = soft ? d.getUint32(soft - 4, le) : 0, text = long > 4 ? t + d.getUint32(soft, le) : soft;
-      return { f35: sub ? number(find(sub, 0xA405)) : null, w: sub ? number(find(sub, 0xA002)) : null, h: sub ? number(find(sub, 0xA003)) : null, by: String.fromCharCode(...new Uint8Array(buf, long ? text : 0, Math.min(long, 60))).replace(/\0.*/s, '') };
+      const main = d.getUint32(t + 4, le), at = find(main, 0x8769), sub = at && d.getUint32(at, le), near = sub && find(sub, 0xA404), part = near && t + d.getUint32(near, le), soft = find(main, 0x131), long = soft ? d.getUint32(soft - 4, le) : 0, text = long > 4 ? t + d.getUint32(soft, le) : soft;
+      return { f35: sub ? number(find(sub, 0xA405)) : null, w: sub ? number(find(sub, 0xA002)) : null, h: sub ? number(find(sub, 0xA003)) : null, zoom: (part && d.getUint32(part, le) / d.getUint32(part + 4, le)) || 1, by: String.fromCharCode(...new Uint8Array(buf, long ? text : 0, Math.min(long, 60))).replace(/\0.*/s, '') };
     }
   } catch { /* truncated or odd EXIF: caller falls back to a default focal length */ }
   return null;
 }
-// Is this picture as the camera took it? 'whole' = yes: a size an iPhone takes, and nothing in the file speaks against it. 'cut' = certainly not: it was taken in another shape. '' = cannot be told: another size, or saved by
+// Is this picture as the camera took it? 'whole' = yes: a size an iPhone takes, and nothing in the file speaks against it. 'other' = yes, by one of the other cameras: its file has to say so itself, and that nothing was
+// enlarged, because not every phone puts its zoom into the focal length. 'cut' = certainly not: it was taken in another shape. '' = cannot be told: another size, or saved by
 // a program that can crop. Only a whole picture has its middle where the lens looks and a focal length that is still true. Turned pictures are fine: sides are compared by length.
 function origin(info, w, h) {
   const long = v => [...v].sort((a, b) => b - a), now = long([w, h]), then = info?.w && info.h ? long([info.w, info.h]) : null;
   if (then && Math.abs(now[0] / now[1] / (then[0] / then[1]) - 1) > 0.005) return 'cut';
-  return WHOLE.includes(String(now)) && (!then || String(then) === String(now)) && !/photoshop|lightroom|snapseed|picsart|gimp|canva|photoroom|vsco|pixelmator|affinity|facetune|meitu|b612|instagram/i.test(info?.by || '') ? 'whole' : '';
+  const same = then && String(then) === String(now), size = WHOLE.includes(String(now)) && (!then || same) ? 'whole' : OTHERS.includes(String(now)) && same && info.f35 && Math.abs(info.zoom - 1) < 0.005 ? 'other' : '';
+  return size && !/photoshop|lightroom|snapseed|picsart|gimp|canva|photoroom|vsco|pixelmator|affinity|facetune|meitu|b612|instagram/i.test(info?.by || '') ? size : '';
 }
 
 // The same spot in the other photo, or null when that cannot be said for sure. from, to = (x, y) => brightness in the photo that has the spot and in the other one, V, W = their camera solutions, p = the spot.
