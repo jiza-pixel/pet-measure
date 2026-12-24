@@ -178,7 +178,8 @@ async function markPhoto(pet, key, kind, done) {
     d = 18; let to; marks.forEach((m, j) => { const [a, b] = [S(m), S(marks[(j + 1) % marks.length])], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / (gap(a, b) ** 2 || 1))), e = gap([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], p); if (e < d) { d = e; to = j + 1; } }); return to ? -1 - to : null;
   }
   cv.onpointerdown = e => {
-    if (working) return; try { cv.setPointerCapture(e.pointerId); } catch {} touches.set(e.pointerId, at(e)); const p = at(e);
+    if (working) return; if (W !== cv.clientWidth || H !== cv.clientHeight) fit(); // the words above can grow just before a touch, and a cover must land where the finger is
+    try { cv.setPointerCapture(e.pointerId); } catch {} touches.set(e.pointerId, at(e)); const p = at(e);
     if (touches.size === 2) { if (drag?.kept) marks = past.pop(); drag = box = null; const [a, b] = [...touches.values()]; pinch = { gap: gap(a, b), mid: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], z, tx, ty }; return draw(); }
     if (touches.size > 2) return; const i = edging && marks.length ? grab(p) : null;
     if (i != null) { keep(); last = i >= 0 ? i : -1 - i; if (i < 0) marks.splice(last, 0, P(p)); drag = { i: last, kept: true }; } else if (edging && marks.length) drag = { pan: p, tx, ty }; else { box = [P(p), P(p)]; drag = { box: true }; } draw();
@@ -224,10 +225,18 @@ function askClient(pet) {
 
 // ---------- the list this workshop fills in for every animal ----------
 const cm = mm => (mm / 10).toFixed(1), cmErr = r => (Math.ceil(r.margin + Math.abs(+cm(r.mm) * 10 - r.mm) - 1e-6) / 10).toFixed(1);
+// Lengths that go from small to large on every animal, whatever the breed or the pose: a line that breaks the order was put on the wrong spot, or typed wrong.
+const ORDER = ['front.nose front.muzzle front.head', 'front.gap front.muzzle', 'side.muzzle side.face side.nose side.whole', 'side.length side.nose', 'side.withers side.height side.tips', 'side.chin side.height', 'side.foreleg side.withers', 'side.chest side.withers', 'side.hock side.hindleg'].map(q => q.split(' '));
+function misfit(rows) { // code -> what is wrong with it. A number of one pose says nothing about one of another
+  const said = {}, of = code => { const q = rows.find(q => q.code === code); return q && (q.tape || q.r) ? { mm: q.tape || q.r.mm, err: q.tape ? TAPE_ERR : q.r.margin, pose: q.tape ? null : q.r.pose || '' } : null; };
+  for (const line of ORDER) for (let i = 0; i < line.length; i++) for (const more of line.slice(i + 1)) { const a = of(line[i]), b = of(more); if (a && b && (a.pose == null || b.pose == null || a.pose === b.pose) && a.mm > b.mm + a.err + b.err) said[line[i]] ||= `มากกว่า“${labelOf(more)}” ทั้งที่ควรน้อยกว่า ดูว่าจุดหรือเลขของสองค่านี้ผิดไหม`; }
+  return said;
+}
+const CURVED = new Set(['front.crown', 'front.head', 'front.ear', 'side.ear', 'side.brow', 'back.tailLength']); // a tape is laid over the round of the head here: up to three quarters more than from spot to spot on this workshop's own sheets, between the ears of a fluffy one
 // One entry per line of SHOP: r = the number the app has, null while there is none, tape = what was read off a tape, in mm.
 function shopRows(pet) {
   const rows = summary({ ...pet, tape: {} }).flatMap(v => v.rows).filter(r => r.mm != null);
-  return SHOP.map(code => { const all = rows.filter(r => r.m.code === code); return { code, label: labelOf(code), tape: pet.tape?.[code], r: all.find(r => r.level === 'pass') || all[0] || null }; });
+  return SHOP.map(code => { const all = rows.filter(r => r.m.code === code); return { code, label: labelOf(code), tape: pet.tape?.[code], r: all.find(r => r.level === 'pass') || all[0] || null }; }).filter(q => q.r || q.tape || fits(q.code, pet.work?.pose));
 }
 const shopText = pet => `${pet.name} (${pet.species}) หน่วยเซนติเมตร\n` + shopRows(pet).filter(q => q.r || q.tape).map(q => `${q.label} ${q.r && !(q.tape && q.r.key === null) ? `${cm(q.r.mm)} ±${cmErr(q.r)}${q.r.level === 'pass' ? '' : ' (ประมาณ)'}${q.tape ? ` สายวัด ${cm(q.tape)}` : ''}` : `${cm(q.tape)} (สายวัด)`}`).join('\n');
 async function listScreen(id) {
@@ -235,11 +244,11 @@ async function listScreen(id) {
   const main = el('main', { className: 'wrap' }), groups = [['front', 'หน้าตรง'], ['body', 'หน้าเต็มตัว'], ['side', 'ด้านข้าง'], ['top', 'มุมสูง'], ['back', 'ด้านหลัง'], ['girth', 'รอบตัว']], where = group => (group === 'side' ? ['left', 'right'] : [group]).filter(v => VIEWS[v]);
   const go = group => { const views = where(group), key = views.flatMap(v => roundsOf(pet, v)).at(-1); if (key) location.hash = `/${id}/${key}`; else capture(pet, views[0]); };
   function draw() {
-    const all = shopRows(pet), done = all.filter(q => q.r || q.tape).length, shots = Object.keys(VIEWS).flatMap(v => roundsOf(pet, v)).filter(k => pet.shots[k].measures.some(m => m.mm != null));
-    main.replaceChildren(el('p', {}, `ได้แล้ว ${done} จาก ${SHOP.length} จุด หน่วยเป็นเซนติเมตร`), el('p', { className: 'soft' }, 'ช่อง “สายวัด” กรอกเมื่อวัดด้วยมือ ใช้แทนจุดที่กล้องวัดไม่ได้ และเทียบว่าแอปตรงแค่ไหน'),
+    const all = shopRows(pet), wrong = misfit(all), done = all.filter(q => q.r || q.tape).length, shots = Object.keys(VIEWS).flatMap(v => roundsOf(pet, v)).filter(k => pet.shots[k].measures.some(m => m.mm != null));
+    main.replaceChildren(el('p', {}, `ได้แล้ว ${done} จาก ${all.length} จุด หน่วยเป็นเซนติเมตร`), el('p', { className: 'soft' }, 'ช่อง “สายวัด” กรอกเมื่อวัดด้วยมือ ใช้แทนจุดที่กล้องวัดไม่ได้ และเทียบว่าแอปตรงแค่ไหน'),
       ...groups.map(([group, title]) => el('table', { className: 'work' }, el('caption', {}, title), el('thead', {}, el('tr', {}, ['จุดวัด', 'แอป', 'สายวัด'].map(t => el('th', { scope: 'col' }, t)))), el('tbody', {}, all.filter(q => q.code.startsWith(group + '.')).map(({ code, label, tape, r }) => {
         const off = r && tape && r.mm - tape, [, wide, deep] = GIRTH[code] || [], lack = !r && wide ? [...new Set([wide, deep])].filter(c => !summary(pet).some(v => v.rows.some(q => q.m.code === c && q.mm != null))).map(labelOf) : [];
-        return el('tr', {}, el('td', {}, label, off ? el('small', { className: 'mend' }, `ต่างจากสายวัด ${off > 0 ? '+' : '-'}${cm(Math.abs(off))}${Math.abs(off) > r.margin + TAPE_ERR ? ' เกินค่า ± ดูว่าวัดจุดเดียวกันไหม' : ''}`) : r && r.level !== 'pass' ? el('small', { className: 'mend' }, `${r.why} ${r.mend}`) : lack.length > 0 && el('small', {}, `พันสาย หรือวัด${lack.join('กับ')}ก่อน`)),
+        return el('tr', {}, el('td', {}, label, wrong[code] && el('small', { className: 'mend' }, wrong[code]), off ? el('small', { className: 'mend' }, `ต่างจากสายวัด ${off > 0 ? '+' : '-'}${cm(Math.abs(off))}${Math.abs(off) <= r.margin + TAPE_ERR ? '' : off < 0 && CURVED.has(code) ? ' สายวัดพาดตามโค้งจึงยาวกว่า แอปวัดเป็นเส้นตรง' : ' เกินค่า ± ดูว่าวัดจุดเดียวกันไหม'}`) : r && r.level !== 'pass' ? el('small', { className: 'mend' }, `${r.why} ${r.mend}`) : lack.length > 0 && el('small', {}, `พันสาย หรือวัด${lack.join('กับ')}ก่อน`)),
           el('td', {}, r ? [cm(r.mm), el('small', {}, ` ±${cmErr(r)}`), el('span', { className: 'lv ' + r.level }, LEVEL[r.level])] : wide ? '-' : button('วัด', () => go(group), 'quiet')),
           el('td', {}, el('input', { type: 'text', inputMode: 'decimal', value: tape ? String(+(tape / 10).toFixed(2)) : '', 'aria-label': `${label} จากสายวัด เซนติเมตร`, onchange: async e => { const t = e.target.value.trim(), v = t ? typed(t) : 0; if (t && !(v >= 0.1 && v <= 1000)) return draw(); const { [code]: gone, ...rest } = pet.tape || {}; pet.tape = v ? { ...rest, [code]: +(v * 10).toFixed(2) } : rest; await savePet(pet); draw(); } })));
       })))),
@@ -273,7 +282,7 @@ async function workScreen(id) {
     const size = el('input', { type: 'text', inputMode: 'decimal', placeholder: ratio ? 'เช่น 4' : 'เช่น 15', value: ratio ? String(work.ratio || '') : work.mm ? String(+(work.mm / 10).toFixed(2)) : '', onchange: e => { const v = typed(e.target.value); if (ratio ? v >= 0.01 && v <= 1000 : v >= 0.1 && v <= 1e4) keep(ratio ? { by, ratio: v } : { by, mm: v * 10 }); else draw(); } });
     main.replaceChildren(
       el('section', { className: 'stack' }, el('h2', {}, 'ขนาดชิ้นงาน'),
-        el('label', {}, 'ท่าของชิ้นงาน', el('select', { onchange: e => keep({ pose: e.target.value || undefined }) }, [['', 'ยืน'], ['sit', 'นั่ง'], ['lie', 'นอน']].map(([k, t]) => el('option', { value: k, selected: k === (work.pose || '') }, t)))),
+        el('label', {}, 'ท่าของชิ้นงาน', el('select', { onchange: e => keep({ pose: e.target.value || undefined }) }, [['', 'ยืน'], ['sit', 'นั่ง'], ['lie', 'หมอบ']].map(([k, t]) => el('option', { value: k, selected: k === (work.pose || '') }, t)))),
         el('label', {}, 'กำหนดขนาดจาก', el('select', { onchange: e => keep({ by: e.target.value, mm: undefined }) }, usable.map(r => el('option', { value: r.id, selected: r.id === by }, `${r.label} (${titleOf(r.view)})`)), el('option', { value: 'ratio', selected: ratio }, 'อัตราส่วน'))),
         el('label', {}, ratio ? 'ย่อ 1 ต่อ' : `${base.label}ของชิ้นงาน (ซม.)`, size),
         s ? el('p', {}, `ชิ้นงานย่อ 1 ต่อ ${(1 / s.k).toFixed(2)}`) : el('p', { className: 'note' }, 'ใส่ขนาดชิ้นงานก่อน แล้วทุกจุดจะย่อตามให้เอง'), s?.rough && el('p', { className: 'note' }, `${base.label}ยังเป็นแค่ประมาณการ ขนาดชิ้นงานทุกจุดจึงเป็นประมาณการตาม ${base.mend || ''}`)),
