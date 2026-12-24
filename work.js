@@ -85,12 +85,13 @@ function wrapText(g, text, width) { // Thai has no spaces between words
   const out = []; for (const line of String(text).split('\n')) { let now = ''; for (const { segment } of new Intl.Segmenter('th', { granularity: 'word' }).segment(line)) if (now && g.measureText(now + segment).width > width) { out.push(now); now = segment.trimStart(); } else now += segment; out.push(now); } return out;
 }
 const write1 = (g, text, x, y, right) => { g.textAlign = right ? 'right' : 'left'; g.fillText(text, x, y); g.textAlign = 'left'; };
-function tag(g, n, x, y, r) { g.fillStyle = '#FFCE3A'; g.strokeStyle = '#14211D'; g.lineWidth = r / 8; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#14211D'; face(g, r * 1.25, true); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, x, y + r * 0.08); g.textAlign = 'left'; g.textBaseline = 'alphabetic'; }
+const tagWide = (g, n, r) => { face(g, r * 1.25, true); return Math.max(2 * r, g.measureText(n).width + r); };
+function tag(g, n, x, y, r) { const w = tagWide(g, n, r); g.fillStyle = '#FFCE3A'; g.strokeStyle = '#14211D'; g.lineWidth = r / 8; g.beginPath(); g.roundRect(x - w / 2, y - r, w, 2 * r, r); g.fill(); g.stroke(); g.fillStyle = '#14211D'; face(g, r * 1.25, true); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, x, y + r * 0.08); g.textAlign = 'left'; g.textBaseline = 'alphabetic'; }
 // Measured lines with the numbers they have in the table. S = photo to paper; a number that would cover another one moves along its line.
 function drawLines(g, rows, S, r) {
   const taken = []; g.lineCap = 'butt';
   for (const { m } of rows) { const [a, b] = [S(m.a), S(m.b)]; for (const [c, w] of [['#14211D', r * 0.34], ['#FFCE3A', r * 0.18]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); } for (const p of [a, b]) { g.fillStyle = '#B3261E'; g.beginPath(); g.arc(p.x, p.y, r * 0.3, 0, 7); g.fill(); } }
-  for (const { m, n } of rows) { const [a, b] = [S(m.a), S(m.b)], at = t => [a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t], free = ([x, y]) => taken.every(([p, q]) => Math.hypot(p - x, q - y) > 2.1 * r), p = [0.5, 0.35, 0.65, 0.2, 0.8, 0.05, 0.95].map(at).find(free) || at(0.5); taken.push(p); tag(g, String(n), ...p, r); }
+  for (const { m, n } of rows) { const [a, b] = [S(m.a), S(m.b)], at = t => [a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t], w = tagWide(g, String(n), r), free = ([x, y]) => taken.every(([p, q, v]) => Math.abs(p - x) > (v + w) / 2 + r / 8 || Math.abs(q - y) > 2.1 * r), p = [0.5, 0.35, 0.65, 0.2, 0.8, 0.05, 0.95].map(at).find(free) || at(0.5); taken.push([...p, w]); tag(g, String(n), ...p, r); }
 }
 const hideIn = (g, shot, k = 1) => { g.fillStyle = '#000'; for (const [x, y, w, h] of shot.hide || []) g.fillRect(x * k, y * k, w * k, h * k); };
 // The photo without what nobody else should see. Drawn anew, so neither the place nor the time it was taken goes along.
@@ -144,12 +145,12 @@ async function summaryPages(pet, rows, s, keys) {
   const next = async () => { out.push(await seal(page)); page = paperPage(); g = page.g; y = 14; }, tight = Math.max(4.7, Math.min(7.4, (264 - y) / (used.length + 0.85 * new Set(used.map(r => r.view)).size))); head(); let view;
   for (const r of used) {
     if (y + 1.9 * tight > 286) { await next(); head(); view = null; }
-    if (r.view !== view) { view = r.view; g.fillStyle = '#E4EDE8'; g.fillRect(10, y, 190, tight * 0.85); g.fillStyle = '#14211D'; face(g, 3.2, true); write1(g, VIEWS[view].name, 12, y + tight * 0.6); y += tight * 0.85; }
+    if (r.view !== view) { view = r.view; g.fillStyle = '#E4EDE8'; g.fillRect(10, y, 190, tight * 0.85); g.fillStyle = '#14211D'; face(g, 3.2, true); write1(g, titleOf(view), 12, y + tight * 0.6); y += tight * 0.85; }
     const base = y + tight * 0.64, say = v => briefText(v).join(' ±'); tag(g, String(r.n), 13, y + tight / 2, 2); g.fillStyle = '#14211D'; face(g, 3.4); const name = r.label + (r.surface === SURFACE.fur ? '' : ` (${r.surface})`); let t = name; while (t.length > 1 && g.measureText(t).width > 55) t = t.slice(0, -1); write1(g, t === name ? t : t + '…', 19, base);
     write1(g, say(r), 76, base); if (s) { face(g, 3.7, true); const p = inPiece(r, s, r.id); write1(g, p.margin ? say(p) : `${lengthText(p.mm)} กำหนด`, 103, base); face(g, 3.4); if (r.bare) write1(g, say(inPiece(r.bare, s)), 130, base); } else if (r.bare) write1(g, `จริง ${say(r.bare)}`, 130, base);
     face(g, 3); write1(g, r.level === 'pass' && !s?.rough ? 'ผ่าน' : 'ประมาณ', 184, base); g.strokeStyle = '#B9CBC3'; g.lineWidth = 0.15; g.beginPath(); g.moveTo(10, y + tight); g.lineTo(200, y + tight); for (const x of [148, 166, 182]) { g.moveTo(x, y); g.lineTo(x, y + tight); } g.stroke(); y += tight;
   }
-  face(g, 3.4); const rest = [pet.note && `บันทึก: ${pet.note}`, rows.some(r => r.off) && 'ไม่ได้ใช้: ' + rows.filter(r => r.off).map(r => `${VIEWS[r.view].name} ${r.label} (${r.off})`).join(', '), 'ผ่าน = ใช้ได้ตามค่า ± ประมาณ = ใช้ดูคร่าว ๆ “ก่อนลงขน” คือขนาดใต้ขน ช่องว่างไว้จดค่าที่วัดจากชิ้นงาน'].filter(Boolean); y += 6;
+  face(g, 3.4); const rest = [pet.note && `บันทึก: ${pet.note}`, rows.some(r => r.off) && 'ไม่ได้ใช้: ' + rows.filter(r => r.off).map(r => `${titleOf(r.view)} ${r.label} (${r.off})`).join(', '), 'ผ่าน = ใช้ได้ตามค่า ± ประมาณ = ใช้ดูคร่าว ๆ “ก่อนลงขน” คือขนาดใต้ขน ช่องว่างไว้จดค่าที่วัดจากชิ้นงาน'].filter(Boolean); y += 6;
   for (const t of rest) { face(g, 3.4); for (const line of wrapText(g, t, 190)) { if (y > 288) { await next(); face(g, 3.4); g.fillStyle = '#14211D'; } write1(g, line, 10, y); y += 5; } y += 1.5; }
   out.push(await seal(page)); return out;
 }
@@ -200,19 +201,52 @@ async function markPhoto(pet, key, kind, done) {
   }
   size.observe(cv); fit(); ok.focus();
 }
-async function sharePhoto(pet, key) { // the copy others may see
-  const file = await busy('กำลังเตรียมรูป…', async () => { const c = await openPhoto(pet, key), b = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.9)); c.width = 0; if (!b) throw new Error('สร้างรูปไม่ได้ ปิดแอปอื่นแล้วลองใหม่'); return new File([b], `${fileName(pet.name)} ${nameOf(key)}.jpg`, { type: 'image/jpeg' }); });
+// numbers: every line with its centimetres on it, the way this workshop draws them on a photo by hand
+async function sharePhoto(pet, key, numbers) { // the copy others may see
+  const file = await busy('กำลังเตรียมรูป…', async () => { const c = numbers ? await numbered(pet, key) : await openPhoto(pet, key), b = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.9)); c.width = 0; if (!b) throw new Error('สร้างรูปไม่ได้ ปิดแอปอื่นแล้วลองใหม่'); return new File([b], `${fileName(pet.name)} ${nameOf(key)}${numbers ? ' ขนาด' : ''}.jpg`, { type: 'image/jpeg' }); });
   if (file) giveFile('รูปพร้อมแล้ว', file, pet.shots[key].hide ? [] : ['ยังไม่ได้ปิดทึบอะไรในรูปนี้ ดูก่อนว่ามีหน้าคนหรือเลขที่บ้านไหม']);
+}
+async function numbered(pet, key) {
+  await Promise.all(['400', '600'].map(w => document.fonts.load(`${w} 40px Bai`, 'กA1'))); const rows = summary(pet).flatMap(v => v.rows).filter(r => r.mm != null), c = await openPhoto(pet, key, 4e6), { width: w, height: h } = c, k = w / pet.shots[key].w, r = Math.hypot(w, h) * 0.011, say = q => (q.level === 'pass' ? '' : '~') + cm(q.mm);
+  const out = el('canvas', { width: w, height: Math.round(h + 5.4 * r) }), g = out.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, out.width, out.height); g.drawImage(c, 0, 0); c.width = 0; g.lineJoin = 'round'; drawLines(g, rows.filter(q => q.key === key).map(q => ({ m: q.m, n: say(q) })), p => ({ x: p.x * k, y: p.y * k }), r);
+  const round = rows.filter(q => q.m.code in GIRTH).map(q => `${q.label} ${say(q)}`).join('   '); g.fillStyle = '#14211D'; face(g, 1.5 * r, true); write1(g, `${pet.name} ${nameOf(key)} (ซม.)   ${new Date(pet.shots[key].taken || Date.now()).toLocaleDateString('th-TH', { dateStyle: 'medium' })}`, r, h + 2.2 * r); face(g, 1.4 * r); write1(g, [round, '~ = ประมาณ'].filter(Boolean).join('   '), r, h + 4.4 * r); return out;
 }
 const fileName = t => t.replace(/[\\/:*?"<>|\n]/g, ' ').trim() || 'pet';
 
 // ---------- asking a client ----------
-const ASK = { left: 'ด้านซ้ายทั้งตัว ยืนตรง กล้องสูงเท่าลำตัว', right: 'ด้านขวาทั้งตัว ยืนตรง กล้องสูงเท่าลำตัว', front: 'หน้าตรง กล้องสูงเท่าดวงตา', back: 'ด้านหลังทั้งตัว เห็นโคนหาง', top: 'มองจากด้านบน เห็นตั้งแต่หัวถึงหาง', eyes: 'ดวงตาใกล้ ๆ ในที่สว่าง ไม่ใช้แฟลช ให้เห็นสีตา', coat: 'ลายหรือปานที่มีเฉพาะตัว ถ่ายใกล้ ๆ', paws: 'เท้า จมูก และปลายหางใกล้ ๆ', pose: 'ท่าที่อยากให้ทำ', size: 'ความสูงถึงหัวไหล่หรือน้ำหนัก และอายุ' };
+const ASK = { left: 'ด้านซ้ายทั้งตัว ยืนตรง กล้องสูงเท่าลำตัว', right: 'ด้านขวาทั้งตัว ยืนตรง กล้องสูงเท่าลำตัว', front: 'หน้าตรง กล้องสูงเท่าดวงตา', body: 'หน้าตรงทั้งตัว เห็นถึงเท้า', back: 'ด้านหลังทั้งตัว เห็นโคนหาง', top: 'มองจากด้านบน เห็นตั้งแต่หัวถึงหาง', eyes: 'ดวงตาใกล้ ๆ ในที่สว่าง ไม่ใช้แฟลช ให้เห็นสีตา', coat: 'ลายหรือปานที่มีเฉพาะตัว ถ่ายใกล้ ๆ', paws: 'เท้า จมูก และปลายหางใกล้ ๆ', pose: 'ท่าที่อยากให้ทำ', size: 'ความสูงถึงหัวไหล่หรือน้ำหนัก และอายุ' };
 function askClient(pet) {
   const box = el('div', { className: 'stack' }), left = () => Object.keys(ASK).filter(k => !pet.asked?.[k]), text = () => `ขอรูปน้อง${pet.name}เพิ่ม ดังนี้\n` + left().map((k, i) => `${i + 1}. ${ASK[k]}`).join('\n') + '\n\nถ่ายในที่สว่าง ไม่ใช้แฟลช ไม่ใช้ฟิลเตอร์ ใช้เลนส์ 1x หรือ 2x และส่งเป็นไฟล์ต้นฉบับ';
   box.append(...Object.entries(ASK).map(([k, t]) => el('label', { className: 'tick' }, el('input', { type: 'checkbox', checked: !!pet.asked?.[k], onchange: async e => { const asked = { ...pet.asked }; if (e.target.checked) asked[k] = true; else delete asked[k]; pet.asked = asked; await savePet(pet); send.disabled = !left().length; } }), t)));
   const send = button('ส่งรายการที่ยังขาด', () => { if (navigator.share) return navigator.share({ text: text() }).catch(() => {}); const d = dialog(el('h2', {}, 'ข้อความขอรูป'), el('textarea', { rows: 12, readOnly: true, value: text() }), button('ปิด', () => d.close(), 'main')); }, 'main'); send.disabled = !left().length;
   const d = dialog(el('h2', {}, 'ขอรูปจากลูกค้า'), el('p', {}, 'ติ๊กข้อที่ได้แล้ว แล้วส่งเฉพาะที่ยังขาด'), box, send, button('ปิด', () => d.close()), el('small', {}, 'รูปที่ลูกค้าส่งมาใช้ดูสีและลาย ถ้าไม่มีแผ่น Marker ในรูป จะวัดขนาดไม่ได้'));
+}
+
+// ---------- the list this workshop fills in for every animal ----------
+const cm = mm => (mm / 10).toFixed(1), cmErr = r => (Math.ceil(r.margin + Math.abs(+cm(r.mm) * 10 - r.mm) - 1e-6) / 10).toFixed(1);
+// One entry per line of SHOP: r = the number the app has, null while there is none, tape = what was read off a tape, in mm.
+function shopRows(pet) {
+  const rows = summary({ ...pet, tape: {} }).flatMap(v => v.rows).filter(r => r.mm != null);
+  return SHOP.map(code => { const all = rows.filter(r => r.m.code === code); return { code, label: labelOf(code), tape: pet.tape?.[code], r: all.find(r => r.level === 'pass') || all[0] || null }; });
+}
+const shopText = pet => `${pet.name} (${pet.species}) หน่วยเซนติเมตร\n` + shopRows(pet).filter(q => q.r || q.tape).map(q => `${q.label} ${q.r && !(q.tape && q.r.key === null) ? `${cm(q.r.mm)} ±${cmErr(q.r)}${q.r.level === 'pass' ? '' : ' (ประมาณ)'}${q.tape ? ` สายวัด ${cm(q.tape)}` : ''}` : `${cm(q.tape)} (สายวัด)`}`).join('\n');
+async function listScreen(id) {
+  const here = location.hash, pet = await getPet(id); if (location.hash !== here) return; if (!pet) return (location.hash = '');
+  const main = el('main', { className: 'wrap' }), groups = [['front', 'หน้าตรง'], ['body', 'หน้าเต็มตัว'], ['side', 'ด้านข้าง'], ['top', 'มุมสูง'], ['back', 'ด้านหลัง'], ['girth', 'รอบตัว']], where = group => (group === 'side' ? ['left', 'right'] : [group]).filter(v => VIEWS[v]);
+  const go = group => { const views = where(group), key = views.flatMap(v => roundsOf(pet, v)).at(-1); if (key) location.hash = `/${id}/${key}`; else capture(pet, views[0]); };
+  function draw() {
+    const all = shopRows(pet), done = all.filter(q => q.r || q.tape).length, shots = Object.keys(VIEWS).flatMap(v => roundsOf(pet, v)).filter(k => pet.shots[k].measures.some(m => m.mm != null));
+    main.replaceChildren(el('p', {}, `ได้แล้ว ${done} จาก ${SHOP.length} จุด หน่วยเป็นเซนติเมตร`), el('p', { className: 'soft' }, 'ช่อง “สายวัด” กรอกเมื่อวัดด้วยมือ ใช้แทนจุดที่กล้องวัดไม่ได้ และเทียบว่าแอปตรงแค่ไหน'),
+      ...groups.map(([group, title]) => el('table', { className: 'work' }, el('caption', {}, title), el('thead', {}, el('tr', {}, ['จุดวัด', 'แอป', 'สายวัด'].map(t => el('th', { scope: 'col' }, t)))), el('tbody', {}, all.filter(q => q.code.startsWith(group + '.')).map(({ code, label, tape, r }) => {
+        const off = r && tape && r.mm - tape, [, wide, deep] = GIRTH[code] || [], lack = !r && wide ? [...new Set([wide, deep])].filter(c => !summary(pet).some(v => v.rows.some(q => q.m.code === c && q.mm != null))).map(labelOf) : [];
+        return el('tr', {}, el('td', {}, label, off ? el('small', { className: 'mend' }, `ต่างจากสายวัด ${off > 0 ? '+' : '-'}${cm(Math.abs(off))}${Math.abs(off) > r.margin + TAPE_ERR ? ' เกินค่า ± ดูว่าวัดจุดเดียวกันไหม' : ''}`) : r && r.level !== 'pass' ? el('small', { className: 'mend' }, `${r.why} ${r.mend}`) : lack.length > 0 && el('small', {}, `พันสาย หรือวัด${lack.join('กับ')}ก่อน`)),
+          el('td', {}, r ? [cm(r.mm), el('small', {}, ` ±${cmErr(r)}`), el('span', { className: 'lv ' + r.level }, LEVEL[r.level])] : wide ? '-' : button('วัด', () => go(group), 'quiet')),
+          el('td', {}, el('input', { type: 'text', inputMode: 'decimal', value: tape ? String(+(tape / 10).toFixed(2)) : '', 'aria-label': `${label} จากสายวัด เซนติเมตร`, onchange: async e => { const t = e.target.value.trim(), v = t ? typed(t) : 0; if (t && !(v >= 0.1 && v <= 1000)) return draw(); const { [code]: gone, ...rest } = pet.tape || {}; pet.tape = v ? { ...rest, [code]: +(v * 10).toFixed(2) } : rest; await savePet(pet); draw(); } })));
+      })))),
+      shots.length > 0 && el('section', { className: 'stack' }, el('h2', {}, 'รูปพร้อมตัวเลข'), el('p', { className: 'soft' }, 'รูปที่มีเส้นและตัวเลขเซนติเมตรทับ แบบที่เคยเขียนเอง'), el('div', { className: 'row' }, shots.map(k => button(nameOf(k), () => sharePhoto(pet, k, true))))) || '',
+      el('div', { className: 'row' }, done > 0 && button('ส่งเป็นข้อความ', () => { const text = shopText(pet); if (navigator.share) return navigator.share({ text }).catch(() => {}); const d = dialog(el('h2', {}, 'ใบวัดของร้าน'), el('textarea', { rows: 14, readOnly: true, value: text }), button('ปิด', () => d.close(), 'main')); }, 'main')));
+  }
+  show(el('header', { className: 'mat' }, button('‹ กลับ', () => (location.hash = '/' + id), 'quiet'), el('h1', {}, `ใบวัด ${pet.name}`)), main); draw();
 }
 
 // ---------- the screen ----------
@@ -222,6 +256,7 @@ async function workScreen(id) {
   // the round of a view to print: one in the pose of the piece, with numbers in use, as far as there is one
   const roundFor = (view, rows) => { const all = roundsOf(pet, view), fits = all.filter(k => (pet.shots[k].posture || '') === (pet.work?.pose || '')); return rows.findLast(r => r.view === view && !r.off && (!fits.length || fits.includes(r.key)))?.key || (fits.length ? fits : all).at(-1); };
   async function spot(r) { // where on the animal a number was taken
+    if (!r.key) return tell(r.label, [`${briefText(r).join(' ±')} มม. ${about(r)}`, r.mend].filter(Boolean).join(' / ')); // round the body: no photo shows it
     const shot = pet.shots[r.key], { a, b } = r.m, c = await busy('กำลังเปิดรูป…', () => openPhoto(pet, r.key)); if (!c) return; const k = c.width / shot.w, side = Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y), 60) * 1.5, z = 640 / side, out = el('canvas', { width: 640, height: 640, className: 'spot', role: 'img', 'aria-label': `จุดวัด${r.label}บนรูป` }), g = out.getContext('2d'), [x, y] = [(a.x + b.x) / 2 - side / 2, (a.y + b.y) / 2 - side / 2];
     g.fillStyle = '#0E4A3C'; g.fillRect(0, 0, 640, 640); g.drawImage(c, -x * z, -y * z, shot.w * z, shot.h * z); c.width = 0; drawLines(g, [{ m: r.m, n: r.n || '-' }], p => ({ x: (p.x - x) * z, y: (p.y - y) * z }), 20);
     const d = dialog(el('h2', {}, r.label), out, el('p', {}, `${nameOf(r.key)}: ${r.mm == null ? r.why : `${briefText(r).join(' ±')} มม. ${LEVEL[r.level]}`}`), el('small', {}, about(r)), r.mend && el('p', { className: 'note' }, `${r.why} ${r.mend}`), button('ปิด', () => d.close(), 'main'), button('แก้ในหน้าวัด', () => { d.close(); location.hash = `/${id}/${r.key}`; }));
@@ -239,10 +274,10 @@ async function workScreen(id) {
     main.replaceChildren(
       el('section', { className: 'stack' }, el('h2', {}, 'ขนาดชิ้นงาน'),
         el('label', {}, 'ท่าของชิ้นงาน', el('select', { onchange: e => keep({ pose: e.target.value || undefined }) }, [['', 'ยืน'], ['sit', 'นั่ง'], ['lie', 'นอน']].map(([k, t]) => el('option', { value: k, selected: k === (work.pose || '') }, t)))),
-        el('label', {}, 'กำหนดขนาดจาก', el('select', { onchange: e => keep({ by: e.target.value, mm: undefined }) }, usable.map(r => el('option', { value: r.id, selected: r.id === by }, `${r.label} (${VIEWS[r.view].name})`)), el('option', { value: 'ratio', selected: ratio }, 'อัตราส่วน'))),
+        el('label', {}, 'กำหนดขนาดจาก', el('select', { onchange: e => keep({ by: e.target.value, mm: undefined }) }, usable.map(r => el('option', { value: r.id, selected: r.id === by }, `${r.label} (${titleOf(r.view)})`)), el('option', { value: 'ratio', selected: ratio }, 'อัตราส่วน'))),
         el('label', {}, ratio ? 'ย่อ 1 ต่อ' : `${base.label}ของชิ้นงาน (ซม.)`, size),
         s ? el('p', {}, `ชิ้นงานย่อ 1 ต่อ ${(1 / s.k).toFixed(2)}`) : el('p', { className: 'note' }, 'ใส่ขนาดชิ้นงานก่อน แล้วทุกจุดจะย่อตามให้เอง'), s?.rough && el('p', { className: 'note' }, `${base.label}ยังเป็นแค่ประมาณการ ขนาดชิ้นงานทุกจุดจึงเป็นประมาณการตาม ${base.mend || ''}`)),
-      rows.length ? el('section', { className: 'stack' }, el('h2', {}, 'ขนาดทุกจุด'), el('p', { className: 'soft' }, 'แตะชื่อเพื่อดูจุดวัดบนรูป'), Object.keys(VIEWS).filter(v => rows.some(r => r.view === v)).map(v => el('table', { className: 'work' }, el('caption', {}, VIEWS[v].name), el('thead', {}, el('tr', {}, ['จุดวัด', 'ตัวจริง', s && 'ชิ้นงาน'].filter(Boolean).map(t => el('th', { scope: 'col' }, t)))), el('tbody', {}, rows.filter(r => r.view === v).map(r => {
+      rows.length ? el('section', { className: 'stack' }, el('h2', {}, 'ขนาดทุกจุด'), el('p', { className: 'soft' }, 'แตะชื่อเพื่อดูจุดวัดบนรูป'), [...Object.keys(VIEWS), 'girth'].filter(v => rows.some(r => r.view === v)).map(v => el('table', { className: 'work' }, el('caption', {}, titleOf(v)), el('thead', {}, el('tr', {}, ['จุดวัด', 'ตัวจริง', s && 'ชิ้นงาน'].filter(Boolean).map(t => el('th', { scope: 'col' }, t)))), el('tbody', {}, rows.filter(r => r.view === v).map(r => {
         const p = s && !r.off && inPiece(r, s, r.id), bare = s && !r.off && r.bare && inPiece(r.bare, s);
         return el('tr', { className: r.off ? 'off1' : '' }, el('td', {}, el('button', { type: 'button', className: 'quiet', onclick: () => spot(r) }, r.n ? `${r.n}. ${r.label}` : r.label), r.off && el('small', {}, `ไม่ใช้ ${r.off}`), !r.off && r.bare && el('small', {}, `ใต้ขน ${briefText(r.bare).join(' ±')}${bare ? ` ก่อนลงขน ${briefText(bare).join(' ±')}` : ''} มม.`)),
           el('td', {}, r.mm == null ? '-' : [briefText(r)[0], el('small', {}, ` ±${briefText(r)[1]}`)]), s && el('td', {}, !p ? '-' : p.margin ? [briefText(p)[0], el('small', {}, ` ±${briefText(p)[1]}`)] : [lengthText(p.mm), el('small', {}, ' กำหนด')], p && el('span', { className: 'lv ' + (s.rough ? 'rough' : r.level) }, LEVEL[s.rough ? 'rough' : r.level])));
@@ -257,4 +292,79 @@ async function workScreen(id) {
   show(el('header', { className: 'mat' }, button('‹ กลับ', () => (location.hash = '/' + id), 'quiet'), el('h1', {}, `ใบงาน ${pet.name}`)), main); draw();
 }
 
-if (typeof module === 'object') module.exports = { underFur, pieceScale, inPiece, planOf, cutOut, pdfOf, pagesFor, FUR_ERR, LAP, PER };
+// ---------- all the way round, for the 3D tool ----------
+// Photos of an animal from every side in three rounds: from above, level with it and from close to the floor, where the belly shows. No side is left out: the next round begins, and the file is made, only when this one is whole.
+// The phone always points at the animal, so the way it faces says which side it is on and its slope says how high it is held. ponytail: a phone turned on the spot is not told from one carried round; make3d.py works out the true places.
+const ROUNDS = [['รอบบน', 'ถือสูงกว่าน้อง ก้มกล้องมองลง', -80, -26], ['รอบกลาง', 'ถือสูงเท่าหลังน้อง', -26, -4], ['รอบล่าง', 'ถือเกือบติดพื้น เงยกล้องขึ้นนิดเดียว', -4, 50]], SIDES = 36, SLOW = 20, SHEETS = 12; // 36 a round: with 24 the 3D tool leaves holes in the model
+function facing({ alpha, beta, gamma }) { // degrees: which way the back camera looks from above, and how far up
+  const [a, b, c] = [alpha, beta, gamma].map(v => v * Math.PI / 180), x = -(Math.cos(a) * Math.sin(c) + Math.sin(a) * Math.sin(b) * Math.cos(c)), y = -(Math.sin(a) * Math.sin(c) - Math.cos(a) * Math.sin(b) * Math.cos(c)), z = -Math.cos(b) * Math.cos(c);
+  return { turn: Math.atan2(y, x) * 180 / Math.PI, slope: Math.asin(Math.max(-1, Math.min(1, z))) * 180 / Math.PI };
+}
+const pause = ms => new Promise(r => setTimeout(r, ms)), sideOf = (turn, start) => Math.floor((((turn - start + 180 / SIDES) % 360 + 360) % 360) / (360 / SIDES));
+// What to do now, or null when a picture can be taken. was = the look before this one, dt seconds ago.
+function roundAdvice([, , low, high], { turn, slope }, was, dt) {
+  if (slope > high) return 'ยกมือถือสูงขึ้น ให้น้องอยู่กลางภาพ'; if (slope < low) return 'ลดมือถือต่ำลง ให้น้องอยู่กลางภาพ';
+  return was && Math.abs(((turn - was.turn) % 360 + 540) % 360 - 180) / dt > SLOW ? 'เดินช้าลง' : null;
+}
+// Files put into one as they are: a zip without packing, which photos would not get smaller by.
+async function zipOf(files) { // [[name, blob], ...], names in plain letters
+  const table = Uint32Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; }), body = [], list = []; let at = 0;
+  const put = (size, ...fields) => { const v = new DataView(new ArrayBuffer(size)); let i = 0; for (const [bytes, value] of fields) { bytes === 2 ? v.setUint16(i, value, true) : v.setUint32(i, value, true); i += bytes; } return v.buffer; };
+  for (const [name, blob] of files) {
+    let crc = -1; for (const b of new Uint8Array(await blob.arrayBuffer())) crc = table[(crc ^ b) & 255] ^ (crc >>> 8); crc = ~crc >>> 0;
+    const n = new TextEncoder().encode(name), same = [[2, 20], [2, 0], [2, 0], [2, 0], [2, 33], [4, crc], [4, blob.size], [4, blob.size], [2, n.length], [2, 0]];
+    body.push(put(30, [4, 0x04034b50], ...same), n, blob); list.push(put(46, [4, 0x02014b50], [2, 20], ...same, [2, 0], [2, 0], [2, 0], [4, 0], [4, at]), n); at += 30 + n.length + blob.size;
+  }
+  const size = new Blob(list).size; return new Blob([...body, ...list, put(22, [4, 0x06054b50], [2, 0], [2, 0], [2, files.length], [2, files.length], [4, size], [4, at], [2, 0])], { type: 'application/zip' });
+}
+function askRounds(pet) {
+  const picture = el('div'); picture.innerHTML = '<svg viewBox="0 0 320 150" role="img" aria-label="ถ่ายจากสูง ระดับตัว และเกือบติดพื้น" style="width:100%;height:auto;display:block" fill="none" stroke="currentColor" stroke-width="2"><path d="M0 138h320"/><g fill="currentColor" stroke="none"><ellipse cx="225" cy="84" rx="46" ry="20"/><circle cx="180" cy="60" r="16"/><path d="M190 90h12v48h-12zM246 90h12v48h-12zM266 78l22-26 6 5-20 32z"/></g><g stroke-dasharray="4 5"><path d="M66 26l104 48M52 78l106 6M66 128l110-22"/></g><g fill="#FFCE3A"><rect x="38" y="10" width="26" height="14" rx="2" transform="rotate(25 51 17)"/><rect x="22" y="70" width="26" height="14" rx="2"/><rect x="36" y="122" width="26" height="14" rx="2" transform="rotate(-8 49 129)"/></g><g fill="currentColor" stroke="none" font-size="13"><text x="4" y="44">1 บน</text><text x="2" y="104">2 กลาง</text><text x="0" y="134">3 ล่าง</text></g></svg>';
+  const d = dialog(el('h2', {}, 'ถ่ายรอบตัว 3 รอบ'), el('p', {}, 'ได้รูปครบทุกด้านสำหรับทำโมเดล 3D บนคอม แล้ววัดรอบคอ รอบอก รอบขา จากโมเดลได้ แอปถ่ายให้เองระหว่างเดิน และไม่ให้จบจนกว่าจะครบทั้งสามรอบ'), picture, el('ol', { className: 'steps' },
+    el('li', {}, 'วางแผ่นบอร์ดใหญ่ราบบนพื้นข้างตัวน้อง ห้ามขยับจนจบ'), el('li', {}, 'ให้คนช่วยเรียกน้องให้ยืนนิ่ง ถ้าน้องเปลี่ยนท่าให้เริ่มใหม่'), el('li', {}, 'ถือมือถือแนวนอน ห่างน้องราว 1 เมตร หันกล้องเข้าหาน้องตลอด เดินช้า ๆ รอบละราวครึ่งนาที')),
+  button('เริ่มถ่าย', () => { d.close(); roundCamera(pet); }, 'main'), button('ยกเลิก', () => d.close(), 'quiet'));
+}
+async function roundCamera(pet) {
+  const video = el('video', { playsInline: true, muted: true, autoplay: true }), over = el('canvas'), msg = el('div', { className: 'msg', role: 'status' }, 'กำลังเปิดกล้อง…'), small = el('canvas'), full = el('canvas'), shots = ROUNDS.map(() => Array(SIDES).fill(null)), count = () => shots.flat().filter(Boolean).length;
+  let alive = true, stream, now = null, start = null, at = 0, size = '', lock; const opened = performance.now();
+  // iOS only grants motion access from inside the tap, so ask before anything is awaited
+  const motion = typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission ? DeviceOrientationEvent.requestPermission().catch(() => {}) : null, onTilt = e => { if (e.alpha != null) now = facing(e); };
+  const speak = text => { try { speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance(text), { lang: 'th-TH' })); } catch { /* no voice on this phone: the screen says it too */ } }; speak(`${ROUNDS[0][0]} ${ROUNDS[0][1]}`); // the screen cannot be seen from close to the floor
+  const close = () => { alive = false; stream?.getTracks().forEach(t => t.stop()); lock?.release().catch(() => {}); removeEventListener('deviceorientation', onTilt); removeEventListener('hashchange', close); box.remove(); };
+  const tally = el('div', { className: 'gauge dial' }), box = el('div', { className: 'cam' }, video, over, msg, tally, el('div', { className: 'bar' }, button('ปิด', () => { if (!count() || confirm(`ทิ้งรูปที่ถ่ายไว้ ${count()} รูปเลยไหม`)) close(); }, 'quiet')));
+  document.body.append(box); addEventListener('hashchange', close);
+  try { stream = await openCamera(); if (!alive) return stream.getTracks().forEach(t => t.stop()); video.srcObject = stream; await video.play(); } catch (e) { close(); return tell('เปิดกล้องไม่ได้', e.name === 'NotAllowedError' ? `อนุญาตกล้องในการตั้งค่า ${BROWSER} ของเว็บนี้` : e.message); }
+  await motion; addEventListener('deviceorientation', onTilt); lock = await navigator.wakeLock?.request('screen').catch(() => null); if (!alive) return lock?.release();
+  const say = (text, good) => { if (msg.textContent !== text) msg.textContent = text; msg.classList.toggle('good', !!good); };
+  const draw = () => { // the rounds seen from above, the outer one from close to the floor, the start at the bottom
+    const W = over.clientWidth, H = over.clientHeight, dpr = devicePixelRatio, g = over.getContext('2d'); over.width = W * dpr; over.height = H * dpr; g.scale(dpr, dpr); const x = tally.offsetLeft - 92, y = H - 92, step = 2 * Math.PI / SIDES;
+    g.fillStyle = '#000a'; g.beginPath(); g.arc(x, y, 80, 0, 7); g.fill();
+    shots.forEach((cells, r) => cells.forEach((c, i) => { g.lineWidth = r === at ? 14 : 6; g.strokeStyle = c ? '#3BE08B' : r === at ? '#fff8' : '#fff3'; g.beginPath(); g.arc(x, y, 28 + 20 * r, Math.PI / 2 - (i + 0.42) * step, Math.PI / 2 - (i - 0.42) * step); g.stroke(); }));
+    if (now && start != null) { const a = Math.PI / 2 - (now.turn - start) * Math.PI / 180, r = 28 + 20 * Math.min(at, 2); g.fillStyle = '#FFCE3A'; g.beginPath(); g.arc(x + r * Math.cos(a), y + r * Math.sin(a), 8, 0, 7); g.fill(); }
+    tally.textContent = `${ROUNDS[at]?.[0] || ''} ${shots[at]?.filter(Boolean).length ?? ''}/${SIDES}`;
+  };
+  let was = null, then = 0;
+  while (alive && at < ROUNDS.length) {
+    await pause(100); if (!alive) return; const track = stream.getVideoTracks()[0]; if (document.hidden) continue;
+    if (track.readyState === 'ended' || video.paused) { say('กล้องหยุดไป กำลังเปิดต่อ รูปที่ถ่ายไว้ยังอยู่'); try { if (track.readyState === 'ended') { stream = await openCamera(); if (!alive) return stream.getTracks().forEach(t => t.stop()); video.srcObject = stream; } await video.play(); } catch { await pause(1000); } continue; } // after a call or another app
+    const w = video.videoWidth, h = video.videoHeight, t = performance.now(), round = ROUNDS[at]; if (!w) continue; draw();
+    if (!now) { if (t - opened < 5000) { say('กำลังอ่านทิศของมือถือ…'); continue; } close(); return tell('อ่านทิศของมือถือไม่ได้', `แอปต้องรู้ว่ามือถือหันไปทางไหนจึงนับรอบได้ ปิดแล้วเริ่มใหม่ และกดอนุญาตเมื่อเครื่องถามเรื่องการเคลื่อนไหว`); }
+    const here = now, turnIt = w < h ? 'หมุนมือถือเป็นแนวนอน ถ้าจอไม่หมุนตาม ให้ปิดล็อกการหมุนหน้าจอ' : size && size !== `${w}x${h}` ? 'ถือมือถือแนวนอนเหมือนตอนเริ่ม' : null, todo = turnIt || roundAdvice(round, here, was, (t - then) / 1000); was = here; then = t;
+    if (todo) { say(`${round[0]}: ${todo}`); continue; }
+    start ??= here.turn; size ||= `${w}x${h}`; const cells = shots[at], i = sideOf(here.turn, start), g = small.getContext('2d', { willReadFrequently: true }); small.width = 1280; small.height = Math.round(1280 * h / w); g.drawImage(video, 0, 0, small.width, small.height);
+    const grey = greyOf(g, small.width, small.height), sharp = crispness(grey); say(`${round[0]}: ${round[1]} เดินช้า ๆ ต่อไป`, true);
+    if (cells[i] && sharp < 1.15 * cells[i].sharp) continue; // of the pictures taken on one side the sharpest stays
+    const k = Math.min(1, 1920 / w); full.width = w * k; full.height = h * k; full.getContext('2d').drawImage(video, 0, 0, full.width, full.height); const blob = await new Promise(r => full.toBlob(r, 'image/jpeg', 0.92)), sheet = at === 0 && (await detect(grey)).length > 0; if (!alive) return; if (!blob) continue;
+    cells[i] = { blob, sharp, sheet }; if (!cells.every(Boolean)) continue;
+    if (at === 0 && cells.filter(c => c.sheet).length < SHEETS) { cells.fill(null); say('รอบบนแทบไม่เห็นแผ่น Marker ขยับแผ่นให้อยู่ในภาพข้างตัวน้อง แล้วเดินรอบนี้ใหม่'); await pause(4000); continue; }
+    at++; draw(); const next = at < ROUNDS.length ? `ครบ${round[0]}แล้ว ต่อไป${ROUNDS[at][0]} ${ROUNDS[at][1]}` : 'ครบสามรอบแล้ว'; speak(next); if (at < ROUNDS.length) { say(next, true); await pause(2500); was = null; }
+  }
+  if (!alive) return; close(); const file = await busy('กำลังรวมรูปเป็นไฟล์เดียว…', async () => new File([await zipOf(shots.flatMap((cells, r) => cells.map((c, i) => [`${r + 1}-${String(i).padStart(2, '0')}.jpg`, c.blob])))], `${pet.name.replace(/[\\/:*?"<>|\s]+/g, '-')}-3rounds-${new Date().toISOString().slice(0, 10)}.zip`, { type: 'application/zip' }));
+  if (file) giveFile('ครบ 3 รอบแล้ว', file, [], ['ส่งไฟล์นี้ไปที่คอม แล้วลากไปวางบน make-3d.cmd', 'บันทึกก่อนปิด แอปไม่ได้เก็บรูปชุดนี้ไว้']);
+}
+// How much fine detail a grey picture has: less when it was taken while the phone moved. Only for comparing pictures of the same thing.
+function crispness({ data, width, height }) {
+  let sum = 0, n = 0; for (let y = 2; y < height - 2; y += 3) for (let x = 2, i = y * width + 2; x < width - 2; x += 3, i += 3) { const v = 4 * data[i] - data[i - 2] - data[i + 2] - data[i - 2 * width] - data[i + 2 * width]; sum += v * v; n++; }
+  return sum / n;
+}
+
+if (typeof module === 'object') module.exports = { facing, sideOf, roundAdvice, ROUNDS, underFur, pieceScale, inPiece, planOf, cutOut, pdfOf, pagesFor, FUR_ERR, LAP, PER };
