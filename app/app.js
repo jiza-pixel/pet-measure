@@ -1,35 +1,44 @@
 'use strict';
 // presets: code = what a number stays filed under for good, whatever its label is changed to; from / to = the two spots; at = the line on the little picture, in shares of its size (GHOST in guide.js);
-// on = the surface it is taken from unless somebody says otherwise. Every one is a straight distance from spot to spot, not along the body.
-const preset = (code, label, from, to, at, on = 'fur') => ({ code, label, from, to, at, on });
-const HEIGHT = preset('side.height', 'ความสูงหัวถึงเท้า', 'จุดสูงสุดของหัว ไม่นับหู', 'พื้นที่อยู่ใต้หัวตรง ๆ ในแนวดิ่ง', [.17, .09, .17, .98]), LENGTH = preset('side.length', 'ความยาวลำตัว', 'หน้าอกจุดหน้าสุด ใต้คอ', 'โคนหาง', [.25, .42, .88, .34]), CHEST = preset('side.chest', 'ความลึกอก', 'สันหลังเหนือข้อศอกหน้า', 'ใต้อกหลังข้อศอกหน้า ในแนวดิ่ง', [.4, .25, .4, .58]);
+// on = the surface it is taken from unless somebody says otherwise; coat = the ends where the depth of the coat adds to the length. Every one is a straight distance from spot to spot, not along the body.
+const preset = (code, label, from, to, at, on = 'fur', coat = 'ab') => ({ code, label, from, to, at, on, coat });
+const HEIGHT = preset('side.height', 'ความสูงหัวถึงเท้า', 'จุดสูงสุดของหัว ไม่นับหู', 'พื้นที่อยู่ใต้หัวตรง ๆ ในแนวดิ่ง', [.17, .09, .17, .98], 'fur', 'a'), LENGTH = preset('side.length', 'ความยาวลำตัว', 'หน้าอกจุดหน้าสุด ใต้คอ', 'โคนหาง', [.25, .42, .88, .34], 'fur', 'a'), CHEST = preset('side.chest', 'ความลึกอก', 'สันหลังเหนือข้อศอกหน้า', 'ใต้อกหลังข้อศอกหน้า ในแนวดิ่ง', [.4, .25, .4, .58]);
+const SIDE = [HEIGHT, preset('side.withers', 'ความสูงถึงหัวไหล่', 'สันหลังตรงเหนือขาหน้า', 'พื้นที่อยู่ใต้จุดนั้นตรง ๆ ในแนวดิ่ง', [.36, .27, .36, .98], 'fur', 'a'), LENGTH, CHEST, preset('side.foreleg', 'ความยาวขาหน้า', 'ข้อศอกหน้า', 'พื้นที่อยู่ใต้ข้อศอกตรง ๆ', [.38, .56, .38, .98], 'fur', ''), preset('side.muzzle', 'ความยาวปาก', 'ปลายจมูก', 'รอยหักหน้าผากระหว่างตา', [.01, .24, .1, .17], 'skin', ''),
+  preset('side.ear', 'ความยาวหู', 'กลางโคนหู', 'ปลายหู', [.21, .14, .21, .01], 'fur', 'b'), preset('side.tail', 'ความยาวหาง', 'โคนหาง', 'ปลายหาง ตอนหางเหยียดตรง', [.87, .34, .98, .12], 'fur', 'b')];
 const STAND = 'ยืนสี่ขาตรง หัวมองไปข้างหน้า น้ำหนักลงเท่ากันทุกขา';
 const VIEWS = {
   top: { name: 'มุมสูง', cell: '1/2', flat: true,
     place: 'วางบอร์ดใหญ่บนพื้นข้างตัวน้อง ถือกล้องขนานพื้น ถ้าถ่ายรูปเดียว ให้วัดความสูงของหลังจากพื้นไว้ใส่ในช่อง “ใกล้กล้องกว่าแผ่น”',
     care: 'ระวังเงาตัวเองบัง Marker', stand: STAND, presets: [preset('top.head', 'ความกว้างหัว', 'ขอบหัวด้านซ้าย ตรงที่กว้างสุดหน้าโคนหู', 'ขอบหัวด้านขวา ระดับเดียวกัน', [.26, .15, .74, .15]), preset('top.shoulder', 'ความกว้างไหล่', 'ขอบไหล่ซ้าย ตรงที่กว้างสุด', 'ขอบไหล่ขวา ระดับเดียวกัน', [.26, .33, .74, .33]),
-      preset('top.hip', 'ความกว้างสะโพก', 'ขอบสะโพกซ้าย ตรงที่กว้างสุด', 'ขอบสะโพกขวา ระดับเดียวกัน', [.21, .64, .79, .64]), preset('top.back', 'ความยาวหลัง', 'โคนคอ ตรงแนวหัวไหล่', 'โคนหาง', [.5, .28, .5, .85])] },
+      preset('top.hip', 'ความกว้างสะโพก', 'ขอบสะโพกซ้าย ตรงที่กว้างสุด', 'ขอบสะโพกขวา ระดับเดียวกัน', [.21, .64, .79, .64]), preset('top.back', 'ความยาวหลัง', 'โคนคอ ตรงแนวหัวไหล่', 'โคนหาง', [.5, .28, .5, .85], 'fur', '')] },
   left: { name: 'ด้านซ้าย', cell: '2/1',
     place: 'ตั้งบอร์ดใหญ่ให้ฉากกับพื้น ชิดด้านหางของน้อง ในระนาบเดียวกับลำตัว กล้องสูงเท่ากึ่งกลางลำตัว',
-    care: 'ให้เห็นปลายเท้าครบและน้องยืนขนานกับบอร์ด', stand: STAND, presets: [HEIGHT, LENGTH, CHEST] },
+    care: 'ให้เห็นปลายเท้าครบและน้องยืนขนานกับบอร์ด', stand: STAND, presets: SIDE },
   front: { name: 'หน้าตรง', cell: '2/2',
     place: 'ตั้งบอร์ดเล็กข้างศีรษะ ทางขวาของภาพ ห่างจากกล้องเท่ากับดวงตา',
     care: 'อย่าให้ขนหรือหูบังมุม Marker', stand: 'หน้ามองกล้องตรง ไม่ก้มไม่เอียง', presets: [preset('front.head', 'ความกว้างหัว', 'ขอบแก้มด้านหนึ่ง ตรงที่กว้างสุด', 'ขอบแก้มอีกด้าน ระดับเดียวกัน', [.16, .5, .84, .5]), preset('front.eyes', 'ระยะห่างระหว่างตา', 'กลางตาดำข้างหนึ่ง', 'กลางตาดำอีกข้าง', [.36, .46, .64, .46], 'skin'),
-      preset('front.eyeL', 'ขนาดตาซ้าย', 'หัวตาซ้ายของน้อง (อยู่ขวามือในรูป)', 'หางตาข้างเดียวกัน', [.585, .46, .695, .46], 'skin'), preset('front.eyeR', 'ขนาดตาขวา', 'หัวตาขวาของน้อง (อยู่ซ้ายมือในรูป)', 'หางตาข้างเดียวกัน', [.415, .46, .305, .46], 'skin'), preset('front.chest', 'ความสูงช่วงอก', 'ใต้คาง ตรงที่คอต่อกับอก', 'ใต้อก ตรงกลางระหว่างขาหน้า', [.5, .82, .5, .99])] },
+      preset('front.eyeL', 'ขนาดตาซ้าย', 'หัวตาซ้ายของน้อง (อยู่ขวามือในรูป)', 'หางตาข้างเดียวกัน', [.585, .46, .695, .46], 'skin'), preset('front.eyeR', 'ขนาดตาขวา', 'หัวตาขวาของน้อง (อยู่ซ้ายมือในรูป)', 'หางตาข้างเดียวกัน', [.415, .46, .305, .46], 'skin'), preset('front.muzzle', 'ความกว้างปาก', 'ขอบปากด้านหนึ่ง ตรงที่กว้างสุด', 'ขอบปากอีกด้าน ระดับเดียวกัน', [.36, .68, .64, .68]), preset('front.nose', 'ความกว้างจมูก', 'ขอบจมูกด้านหนึ่ง', 'ขอบจมูกอีกด้าน ระดับเดียวกัน', [.44, .62, .56, .62], 'skin'),
+      preset('front.ears', 'ระยะระหว่างปลายหู', 'ปลายหูข้างหนึ่ง', 'ปลายหูอีกข้าง', [.17, .04, .83, .04]), preset('front.ear', 'ความสูงหู', 'กลางโคนหู', 'ปลายหูข้างเดียวกัน', [.3, .27, .17, .04], 'fur', 'b'), preset('front.chest', 'ความสูงช่วงอก', 'ใต้คาง ตรงที่คอต่อกับอก', 'ใต้อก ตรงกลางระหว่างขาหน้า', [.5, .82, .5, .99])] },
   right: { name: 'ด้านขวา', cell: '2/3',
     place: 'ตั้งบอร์ดใหญ่ให้ฉากกับพื้น ชิดด้านหางของน้อง ในระนาบเดียวกับลำตัว กล้องสูงเท่ากึ่งกลางลำตัว',
-    care: 'ให้เห็นปลายเท้าครบและน้องยืนขนานกับบอร์ด', stand: STAND, presets: [HEIGHT, LENGTH, CHEST] },
+    care: 'ให้เห็นปลายเท้าครบและน้องยืนขนานกับบอร์ด', stand: STAND, presets: SIDE },
   back: { name: 'ด้านหลัง', cell: '3/2',
     place: 'ตั้งบอร์ดใหญ่ข้างสะโพก ทางขวาของภาพ ห่างจากกล้องเท่ากับสะโพก กล้องสูงเท่าสะโพก',
     care: 'อย่าติด Marker บนหางหรือขน', stand: STAND, presets: [preset('back.hip', 'ความกว้างสะโพก', 'ขอบสะโพกซ้าย ตรงที่กว้างสุด', 'ขอบสะโพกขวา ระดับเดียวกัน', [.16, .45, .84, .45]), preset('back.shoulder', 'ความกว้างไหล่', 'ขอบไหล่ซ้าย ตรงที่กว้างสุด', 'ขอบไหล่ขวา ระดับเดียวกัน', [.3, .22, .7, .22]),
-      preset('back.midL', 'กึ่งกลางถึงซ้าย', 'กลางโคนหาง', 'ขอบสะโพกซ้าย ระดับเดียวกัน', [.5, .4, .17, .4]), preset('back.midR', 'กึ่งกลางถึงขวา', 'กลางโคนหาง', 'ขอบสะโพกขวา ระดับเดียวกัน', [.5, .4, .83, .4])] },
+      preset('back.midL', 'กึ่งกลางถึงซ้าย', 'กลางโคนหาง', 'ขอบสะโพกซ้าย ระดับเดียวกัน', [.5, .4, .17, .4], 'fur', 'b'), preset('back.midR', 'กึ่งกลางถึงขวา', 'กลางโคนหาง', 'ขอบสะโพกขวา ระดับเดียวกัน', [.5, .4, .83, .4], 'fur', 'b')] },
 };
+// A cat is made from the face outwards, and a muzzle that short says little from the side. Dogs and others get the list as it stands above.
+const CAT = { left: 'height withers length tail foreleg chest ear', right: 'height withers length tail foreleg chest ear', front: 'eyes eyeL eyeR head ear ears nose muzzle' };
+const presetsFor = (key, species) => { const all = viewOf(key).presets, own = species === 'แมว' && CAT[baseOf(key)]; return own ? own.split(' ').map(c => all.find(p => p.code.split('.')[1] === c)) : all; };
+// These are the same however the body is held. Everything else belongs to the pose it was measured in, and to none when the animal was bent.
+const STILL = new Set(['side.muzzle', 'side.ear', 'top.head', 'front.head', 'front.eyes', 'front.eyeL', 'front.eyeR', 'front.muzzle', 'front.nose', 'front.ears', 'front.ear']), spoilt = (code, posture) => posture === 'bent' && !!code && !STILL.has(code);
 // A view can be photographed in several rounds: the first is filed under its own name, later ones as left~2, left~3. No round ever takes another one's place.
 const baseOf = key => key.split('~')[0], viewOf = key => VIEWS[baseOf(key)], roundOf = key => +(key.split('~')[1] || 1), isKey = key => /^[a-z]+(~[1-9]\d{0,2})?$/.test(key) && !!viewOf(key) && !/~1$/.test(key);
 const roundsOf = (pet, view) => Object.keys(pet.shots).filter(k => baseOf(k) === view).sort((a, b) => roundOf(a) - roundOf(b)), nameOf = key => (viewOf(key)?.name || key) + (roundOf(key) > 1 ? ` รอบที่ ${roundOf(key)}` : '');
 // What the spots lie on. From a photo alone only the outside of the coat is known, so that is what a number is unless somebody says otherwise; no fur is ever subtracted.
 const SURFACE = { fur: 'ขอบขนด้านนอก', skin: 'ผิวที่มองเห็น', touch: 'คลำถึงตัวแล้วติดเครื่องหมาย' }, surfaceText = m => SURFACE[m.on] || 'ไม่ได้ระบุผิว';
 const POSTURE = { sit: 'นั่ง', lie: 'นอน', bent: 'ก้มหัวหรือบิดตัว' }; // nothing = as the view asks for
+const UNSEEN = { fur: 'ขนบังจุด', hid: 'มีอะไรบัง', guess: 'กะเอา' }; // m.seen, per end
 const LEVEL = { pass: 'ผ่าน', rough: 'ประมาณการ', no: 'ยังใช้ไม่ได้' }; // see accept()
 const MAX_PIXELS = 12.6e6;                 // iOS refuses canvases over 16.7 MP
 const DEFAULT_F35 = { file: 26, live: 29 }; // used when nothing is known about the lens; corrected by the camera-distance field
@@ -39,6 +48,7 @@ const MEND = { second: 'ชี้จุดเดิมในรูปที่ 2
 const ROUGH = {
   offset: ['ยังไม่รู้ระยะเหลื่อมแน่นอน', 'วัดระยะเหลื่อมด้วยไม้บรรทัดแล้วลดช่อง ± หรือวัดจาก 2 รูป'], lens: ['ยังไม่รู้ค่าเลนส์แน่นอน', 'กรอกระยะจริงจากเลนส์ถึงแผ่นใน “ปรับเทียบรูปนี้”'], spots: ['จุดที่วางยังหยาบ', 'ซูมเข้าแล้วขยับปลายสายทีละพิกเซล'],
   sheet: ['เส้นอยู่ไกลแผ่นเกินกว่าความคมของรูป', 'ถ่ายใหม่ให้แผ่นชิดจุดวัดขึ้น หรือใช้กล้อง iPhone'], blur: ['ภาพเบลอตรงแผ่น Marker', 'ถ่ายใหม่โดยถือกล้องให้นิ่งและแตะโฟกัสที่แผ่น'], dark: ['ภาพมืดเกินไป', 'เพิ่มแสงแล้วถ่ายใหม่'], bright: ['แสงสะท้อนหรือภาพสว่างจ้าเกินไป', 'หันแผ่นหลบแสงแล้วถ่ายใหม่'], sheets: ['แผ่นสองแผ่นที่ติดเสมอกันวัดได้ไม่เท่ากัน', 'ดูสาเหตุใต้รูปนี้'], print: ['ยังไม่รู้ขนาดจริงของแผ่นที่พิมพ์', 'วัดแผ่นด้วยไม้บรรทัด แล้วกรอกใน “ปรับเทียบรูปนี้”'], odd: ['Marker หนึ่งตัวอ่านผิดจนต้องตัดออก', 'ถ่ายใหม่ อย่าให้แสงสะท้อนหรือกระดาษงอตรง Marker'],
+  unseen: ['มีปลายที่มองไม่เห็นชัด', 'แหวกขนหรือจัดท่าให้เห็นจุดนั้นแล้วถ่ายใหม่'],
   lone: ['อ้างอิง Marker ตัวเดียว ไม่มีอะไรตรวจทาน', 'ถ่ายใหม่โดยใช้บอร์ดที่มี 4 Marker'], alike: ['ยังยืนยันไม่ได้ว่าจุดในสองรูปเป็นจุดเดียวกัน', 'เปิดรูปที่ 2 แตะปลายสายทีละข้าง แล้วเทียบกับภาพเล็กจากรูปแรก'], split: ['สองรอบได้ไม่เท่ากัน', 'วัดรอบที่ 3 ในท่าเดิม'],
 };
 const CHANGED = { app: 'แอปรุ่นใหม่คำนวณใหม่', scale: 'แก้ขนาดแผ่นที่พิมพ์', lens: 'แก้ค่าเลนส์', sheet: 'เปลี่ยนแผ่นอ้างอิง', second: 'ถ่ายรูปที่ 2 ใหม่' }; // m.was[].why, see remeasure()
@@ -121,12 +131,12 @@ function detect(image) {
   if (!worker) {
     worker = new Worker('worker.js');
     const fail = m => { jobs.forEach(j => j.no(new Error(m))); jobs.clear(); worker = null; };
-    worker.onmessage = ({ data }) => { const j = jobs.get(data.id); jobs.delete(data.id); data.error ? j?.no(new Error(data.error)) : j?.ok(Object.assign(data.markers, { flaw: data.flaw, blur: data.blur })); }; // see assessImage() and markerEdges()
+    worker.onmessage = ({ data }) => { const j = jobs.get(data.id); jobs.delete(data.id); data.error ? j?.no(new Error(data.error)) : j?.ok(data.edge !== undefined ? data.edge : Object.assign(data.markers, { flaw: data.flaw, blur: data.blur })); }; // see assessImage() and markerEdges()
     worker.onerror = () => fail('โหลดตัวตรวจ Marker ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่');
   }
   return new Promise((ok, no) => {
-    const id = ++jobId, { width, height } = image, buffer = image.data.buffer;
-    jobs.set(id, { ok, no }); worker.postMessage({ id, buffer, width, height }, [buffer]);
+    const id = ++jobId, { width, height, box, not } = image, buffer = image.data.buffer; // box: find the edge of the animal in there instead, see cutOut()
+    jobs.set(id, { ok, no }); worker.postMessage({ id, buffer, width, height, box, not }, [buffer]);
   });
 }
 
@@ -267,13 +277,13 @@ function summary(pet) {
     const groups = new Map(), twice = name => roundsOf(pet, view).some(k => pet.shots[k].measures.filter(m => (m.code || m.label) === name).length > 1);
     for (const key of roundsOf(pet, view)) { const shot = pet.shots[key]; for (const [i, m] of shot.measures.entries()) { const name = m.code || m.label, id = [name, m.on, shot.posture, ...((!m.code && [OTHER, NAMELESS].includes(name)) || twice(name) ? [key, i] : [])].join('|'); groups.set(id, [...(groups.get(id) || []), { m, key, posture: shot.posture }]); } }
     return { view, rows: [...groups.values()].map(list => {
-      const r = aggregateSessions(list.map(q => q.m)), { m, posture } = list.at(-1), kept = r ? list.filter((q, i) => q.m.mm != null && !r.out.includes(i)).map(q => q.m) : [], rough = kept.filter(q => q.level !== 'pass');
-      const level = !r ? 'no' : r.split || r.margin > PASS(r.mm) || rough.length * 2 >= kept.length ? 'rough' : 'pass', main = r?.split ? 'split' : rough[0]?.main || 'spots', [why, mend] = level === 'no' ? [WHY[m.bad], MEND[m.bad]] : level === 'rough' ? ROUGH[main] : [];
-      return { label: m.label, m, surface: surfaceText(m), posture: POSTURE[posture], stereo: kept.length > 0 && kept.every(q => q.stereo), ...r, rounds: list.length, odd: r ? r.out.map(i => roundOf(list[i].key)) : [], level, why, mend };
+      const { m, key, posture } = list.at(-1), spoiled = spoilt(m.code, posture), r = spoiled ? null : aggregateSessions(list.map(q => q.m)), furs = list.map(q => q.m).findLast(q => q.on === 'fur' && q.furs)?.furs, kept = r ? list.filter((q, i) => q.m.mm != null && !r.out.includes(i)).map(q => q.m) : [], rough = kept.filter(q => q.level !== 'pass');
+      const level = !r ? 'no' : r.split || r.margin > PASS(r.mm) || rough.length * 2 >= kept.length ? 'rough' : 'pass', main = r?.split ? 'split' : rough[0]?.main || 'spots', [why, mend] = level === 'no' ? (spoiled ? ['น้องก้มหัวหรือบิดตัวในรูปนี้', 'ถ่ายใหม่ตอนยืน นั่ง หรือนอนตัวตรง'] : [WHY[m.bad], MEND[m.bad]]) : level === 'rough' ? ROUGH[main] : [];
+      return { label: m.label, m, key, pose: posture || '', bare: r && underFur(r, furs), surface: surfaceText(m), posture: POSTURE[posture], stereo: kept.length > 0 && kept.every(q => q.stereo), ...r, rounds: list.length, odd: r ? r.out.map(i => roundOf(list[i].key)) : [], level, why, mend };
     }) };
   }).filter(v => v.rows.length);
 }
-const about = r => [r.surface, r.posture && `ท่า${r.posture}`, r.stereo && 'จาก 2 รูป', r.rounds > 1 && `วัด ${r.rounds} รอบ`, r.odd.length && `ไม่นับรอบที่ ${r.odd.join(', ')} เพราะต่างจากรอบอื่นมาก`].filter(Boolean).join(', ');
+const about = r => [r.surface, r.posture && `ท่า${r.posture}`, r.stereo && 'จาก 2 รูป', r.bare && `ตัวจริงใต้ขนราว ${briefText(r.bare).join(' ±')} มม.`, r.rounds > 1 && `วัด ${r.rounds} รอบ`, r.odd.length && `ไม่นับรอบที่ ${r.odd.join(', ')} เพราะต่างจากรอบอื่นมาก`].filter(Boolean).join(', ');
 // Left against right, only when both were measured in the same pose and on the same surface. As sure as the less sure of the two.
 const symmetry = rows => {
   const of = code => rows.filter(r => r.mm > 0 && (r.m.code === code || (!r.m.code && r.label === { 'back.midL': 'กึ่งกลางถึงซ้าย', 'back.midR': 'กึ่งกลางถึงขวา' }[code]))), pair = of('back.midL').flatMap(l => of('back.midR').filter(r => r.m.on === l.m.on && r.posture === l.posture).map(r => [l, r]))[0];
@@ -309,7 +319,7 @@ async function petScreen(id) {
       rows.length > 0 && el('small', {}, '“ผ่าน” คือค่า ± ไม่เกิน 3% ของความยาว หรือ 5 มม. สำหรับเส้นสั้น ± รวมการอ่าน Marker การวางจุด ค่าเลนส์ ขนาดแผ่นที่พิมพ์ และระยะเหลื่อมตามช่อง ± ของเส้นที่วัดจากรูปเดียว ไม่รวมน้องขยับระหว่างสองรูป และความหนาของขน ทุกค่าเป็นระยะตรงจากจุดถึงจุด'),
       el('label', {}, 'บันทึกเพิ่มเติม', el('textarea', { rows: 3, value: pet.note, onchange: e => { pet.note = e.target.value; savePet(pet); } })),
       el('div', { className: 'row' },
-        rows.length > 0 && button('แชร์ค่าที่วัดได้', () => shareText(pet), 'main'),
+        rows.length > 0 && button('ใบงานสักหลาด', () => (location.hash = `/${id}/work`), 'main'), rows.length > 0 && button('แชร์ค่าที่วัดได้', () => shareText(pet)), !rows.length && button('ขอรูปจากลูกค้า', () => askClient(pet)),
         button('สำรองเฉพาะตัวนี้', () => backup(id)),
         button('เปลี่ยนชื่อ', async () => { const n = prompt('ชื่อใหม่', pet.name)?.trim(); if (n) { pet.name = n.slice(0, 60); await savePet(pet); petScreen(id); } }),
         button('ลบโปรไฟล์', async () => {
@@ -757,15 +767,15 @@ async function measureScreen(id, key) { // here is read before the first wait: w
   }
   function rows() {
     const named = new Map(all.flatMap(k => pet.shots[k].measures).filter(m => !m.code && ![OTHER, NAMELESS].includes(m.label) && !view.presets.some(p => p.label === m.label)).map(m => [m.label, { label: m.label, on: m.on || 'fur' }])); // own names from the other rounds, to measure the same thing again
-    const used = new Set(shot.measures.flatMap(m => [m.code, m.label])), any = shot.measures.length, pose = el('select', { onchange: e => { if (e.target.value) shot.posture = e.target.value; else delete shot.posture; save(); } }, el('option', { value: '' }, 'ท่าตามที่แนะนำ'), Object.entries(POSTURE).map(([k, t]) => el('option', { value: k, selected: k === shot.posture }, t)));
+    const used = new Set(shot.measures.flatMap(m => [m.code, m.label])), any = shot.measures.length, pose = el('select', { onchange: e => { if (e.target.value) shot.posture = e.target.value; else delete shot.posture; save(); rows(); } }, el('option', { value: '' }, 'ท่าตามที่แนะนำ'), Object.entries(POSTURE).map(([k, t]) => el('option', { value: k, selected: k === shot.posture }, t)));
     list.replaceChildren(
       el('div', { className: 'chips' }, rounds(), any > 0 && roundOf(all.at(-1)) < 999 && button('+ วัดรอบใหม่', () => capture(pet, `${baseOf(key)}~${roundOf(all.at(-1)) + 1}`))),
       shot.second ? el('div', { className: 'tabs' }, [0, 1].map(i => el('button', { type: 'button', className: i === pic ? 'main' : '', 'aria-pressed': String(i === pic), disabled: !blobs[i], onclick: () => flip(i) }, `รูปที่ ${i + 1}`)))
         : el('div', { className: 'tabs' }, button('เพิ่มรูปที่ 2 เพื่อวัดแบบ 3 มิติ', () => capture(pet, key, true))),
-      el('div', { className: 'chips' }, [...view.presets.filter(p => !used.has(p.code) && !used.has(p.label)), ...[...named.values()].filter(p => !used.has(p.label)), OTHER].map(p => button('+ ' + (p.label || p), () => addMeasure(p)))),
+      el('div', { className: 'chips' }, [...presetsFor(key, pet.species).filter(p => !used.has(p.code) && !used.has(p.label) && !spoilt(p.code, shot.posture)), ...[...named.values()].filter(p => !used.has(p.label)), OTHER].map(p => button('+ ' + (p.label || p), () => addMeasure(p)))),
       any ? el('p', { className: 'soft' }, pic ? 'ลากปลายสายไปที่จุดเดิมบนตัวน้อง จุดนั้นอยู่บนเส้นประ ถ้าชี้จุดเดิมไม่ได้ เช่น ขอบลำตัว ให้ใช้รูปเดียว' : 'ถ่างนิ้วซูมเข้าก่อนลากปลายสาย แล้วใช้ปุ่มลูกศรใต้รูปขยับทีละพิกเซลให้ตรง ค่า ± จะแคบลง') : '',
       pic && greys[0] && shot.measures[sel] && !['a', 'b'].every(e => placed(shot.measures[sel], e)) ? button('ช่วยหาจุดเดิมของเส้นที่เลือก', () => seek(shot.measures[sel]), 'main') : '',
-      any ? el('label', {}, 'ท่าของน้องในรูปนี้', pose) : '',
+      any ? el('label', {}, 'ท่าของน้องในรูปนี้', pose) : '', shot.posture === 'bent' && any ? el('p', { className: 'note' }, 'น้องก้มหรือบิดตัว รูปนี้จึงใช้ได้เฉพาะค่าที่ไม่ขึ้นกับท่า เช่น ความกว้างหัว ตา ปาก และหู ค่าอื่นไม่นับในหน้าสรุปและใบงาน') : '',
       ...shot.measures.map((m, i) => {
         const out = el('output', {}, valueNodes(m)), more = el('details', { hidden: !m.parts }, el('summary', {}, 'ค่า ± มาจากอะไร'), el('div', {}, budget(m))); Object.defineProperties(m, { out: { value: out, configurable: true }, more: { value: more, configurable: true } }); // not enumerable, so not saved
         const tips = el('div', { className: 'stack' }, ...advice(m));
@@ -782,7 +792,7 @@ async function measureScreen(id, key) { // here is read before the first wait: w
         const pick = () => { if (sel !== i) { sel = i; held = false; [...list.querySelectorAll('.m')].forEach((r, j) => r.classList.toggle('on', j === i)); redraw(); } };
         return el('div', { className: 'm' + (i === sel ? ' on' : ''), onpointerdown: pick, onfocusin: pick },
           el('div', { className: 'top' }, el('input', { value: m.label, maxLength: 60, 'aria-label': 'ชื่อค่าที่วัด', onchange: e => { m.label = e.target.value.trim() || NAMELESS; save(); } }), out),
-          ...defined(m), tips,
+          ...defined(m), tips, coat(m),
           m.stereo || m.lost ? '' : [el('div', { className: 'off' }, far, gap, el('span', {}, '±'), err, el('span', {}, 'มม.')), two && el('div', { className: 'off' }, farB, gapB)],
           more,
           m.was?.length ? el('details', {}, el('summary', {}, `ค่าก่อนคำนวณใหม่ (${m.was.length}${m.was.length >= KEEP ? ' ค่าล่าสุด เก่ากว่านี้ไม่ได้เก็บ' : ''})`), el('ul', { className: 'steps' }, m.was.map(w => el('li', {}, `${lengthText(w.mm)} ±${spreadText(w)} มม. ก่อน${CHANGED[w.why]} เมื่อ ${new Date(w.at).toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' })} `, el('small', {}, basis(w.by)))))) : '',
@@ -801,6 +811,13 @@ async function measureScreen(id, key) { // here is read before the first wait: w
       if (e.target.value === 'touch' && !confirm('ใช้ชนิดนี้เมื่อคลำถึงผิวหรือกระดูกแล้วติดเครื่องหมายไว้บนตัวน้อง และเห็นเครื่องหมายนั้นในรูป ใช่ไหม')) { e.target.value = m.on || ''; return; }
       m.on = e.target.value; save(); } }, !SURFACE[m.on] && el('option', { value: '', selected: true, disabled: true }, 'ยังไม่ได้ระบุ'), Object.entries(SURFACE).map(([k, t]) => el('option', { value: k, selected: k === m.on }, t)));
     return [p && el('div', { className: 'def' }, picture1(p), el('p', {}, `A ${p.from}`, el('br'), `B ${p.to}`, el('small', {}, ' ระยะตรงจากจุดถึงจุด'))), el('label', { className: 'def' }, 'จุดวัดอยู่บน', on)];
+  }
+  // How deep the coat is at each end, read with a ruler, and an end that cannot be seen: both are told by hand, a photo shows neither.
+  function coat(m) {
+    const ends = m.on === 'fur' ? view.presets.find(p => p.code === m.code)?.coat ?? 'ab' : '', said = el('p', {}), tell1 = () => { const r = m.mm != null && underFur(m, m.furs); said.textContent = r ? `ใต้ขนราว ${briefText(r).join(' ±')} มม.` : ''; }, both = (what, make) => el('div', { className: 'ends' }, el('span', {}, what), ...make);
+    const depth = [...ends].map(e => { const i = 'ab'.indexOf(e); return el('label', {}, `ปลาย ${e.toUpperCase()}`, el('input', { type: 'text', inputMode: 'decimal', placeholder: 'มม.', value: m.furs?.[i] ? String(m.furs[i]) : '', 'aria-label': `ขนหนาที่ปลาย ${e.toUpperCase()} มิลลิเมตร`, onchange: ({ target }) => { const v = target.value.trim() ? typed(target.value) : 0, furs = [...(m.furs || [0, 0])]; if (v >= 0 && v <= 200) furs[i] = v; target.value = furs[i] ? String(furs[i]) : ''; if (furs.some(Boolean)) m.furs = furs; else delete m.furs; save(); tell1(); } })); });
+    const seen = ['a', 'b'].map(e => el('label', {}, `ปลาย ${e.toUpperCase()}`, el('select', { 'aria-label': `ปลาย ${e.toUpperCase()} เห็นชัดไหม`, onchange: ({ target }) => { const s = { ...m.seen, [e]: target.value }; if (!s[e]) delete s[e]; if (Object.keys(s).length) m.seen = s; else delete m.seen; update(m); save(); } }, el('option', { value: '' }, 'เห็นชัด'), Object.entries(UNSEEN).map(([k, t]) => el('option', { value: k, selected: m.seen?.[e] === k }, t)))));
+    tell1(); return el('details', { className: 'def', open: !!(m.furs || m.seen) }, el('summary', {}, 'ความหนาขน และจุดที่มองไม่เห็น'), el('div', { className: 'stack' }, ends && both('ขนหนากี่ มม. แหวกขนแล้วเสียบไม้บรรทัดถึงผิว', depth), said, both('เห็นจุดที่วางชัดไหม', seen)));
   }
   function picture1({ at: [x1, y1, x2, y2] }) { // the animal of the shooting guide with the line on it
     const c = el('canvas', { width: 192, height: 192, role: 'img', 'aria-label': 'ภาพตัวอย่างตำแหน่ง A และ B' }), g = c.getContext('2d'), P = (x, y) => [16 + (baseOf(key) === 'right' ? 1 - x : x) * 160, 16 + y * 160], [a, b] = [P(x1, y1), P(x2, y2)];
@@ -894,9 +911,11 @@ async function backup(only) { // only: the id of one pet, when all of them make 
     if (waiting) notes.push(`รูปแรกที่ถ่ายค้างไว้ ${waiting} รูปไม่อยู่ในไฟล์นี้ กด “ใช้รูปนี้” ในหน้าโปรไฟล์ก่อนถ้าอยากสำรองด้วย`);
     const text = JSON.stringify(pets), now = paperNow(), sheets = JSON.stringify([now, ...papers().filter(p => p.id !== now.id)]), head = new Blob([`{"pets":${text},"sum":"${await sha(text)}","papers":${sheets},"papersSum":"${await sha(sheets)}","photos":${JSON.stringify(list)}}`]); return new File([`${SAVED}${head.size}\n`, head, ...files], `pet-measure-${only ? only + '-' : ''}${new Date().toISOString().slice(0, 10)}.petbackup`, { type: 'application/octet-stream' });
   });
-  if (!file) return;
-  // iOS shares only from a fresh tap, so the file is built first and saved from this second button
-  const d = dialog(el('h2', {}, 'ไฟล์สำรองพร้อมแล้ว'), el('p', {}, `${file.name} (${(file.size / 1e6).toFixed(1)} MB)`), notes.map(t => el('p', { className: 'note bad' }, t)), button('บันทึกไฟล์', async () => {
+  if (file) giveFile('ไฟล์สำรองพร้อมแล้ว', file, notes);
+}
+// iOS shares only from a fresh tap, so the file is built first and saved from this second button
+function giveFile(title, file, notes = []) {
+  const d = dialog(el('h2', {}, title), el('p', {}, `${file.name} (${(file.size / 1e6).toFixed(1)} MB)`), notes.map(t => el('p', { className: 'note bad' }, t)), button('บันทึกไฟล์', async () => {
     if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); } catch { return; } }
     else { const a = el('a', { href: URL.createObjectURL(file), download: file.name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
     d.close();
@@ -910,7 +929,7 @@ function cleanPet(p) {
   const pt = q => ({ x: num(q.x, -1e5, 1e5), y: num(q.y, -1e5, 1e5), ...(q.s && { s: num(q.s, 1, 1e4) }), ...(q.auto && { auto: true }), ...(q.like && { like: [num(q.like[0], -1e5, 1e5), num(q.like[1], -1e5, 1e5)] }) });
   const sheet = b => Object.values(MARKERS).find(m => m.board === b).board, one = (v, list) => { if (!(v in list)) throw 0; return v; };
   const basisOf = b => ({ v: num(b.v, 1, 1e4), ...(b.lens && { lens: str(b.lens, 10) }), ...(b.scale && { scale: real(b.scale) }), ...(b.board && { board: sheet(b.board) }), ...(b.edition && { edition: num(b.edition, 1, 99) }) });
-  const pet = { id: str(p.id, 24), name: str(p.name, 60) || 'ไม่มีชื่อ', species: str(p.species, 20), note: str(p.note, 1e5), ...(SIZES[p.size] && { size: p.size }), created: num(p.created, 0, 1e14), shots: {} };
+  const pet = { id: str(p.id, 24), name: str(p.name, 60) || 'ไม่มีชื่อ', species: str(p.species, 20), note: str(p.note, 1e5), ...(SIZES[p.size] && { size: p.size }), ...(p.work && { work: cleanWork(p.work) }), ...(p.asked && { asked: Object.fromEntries(Object.keys(ASK).filter(k => p.asked[k] === true).map(k => [k, true])) }), created: num(p.created, 0, 1e14), shots: {} };
   if (!/^[a-z0-9]{4,24}$/.test(pet.id) || typeof p.shots !== 'object' || !p.shots || Array.isArray(p.shots) || Object.keys(p.shots).some(k => !isKey(k))) throw 0; // no photo list is not the same as an empty one
   for (const k in p.shots) {
     const s = p.shots[k];
@@ -923,8 +942,8 @@ function cleanPet(p) {
     if (s.board && !Object.values(MARKERS).some(m => m.board === s.board)) throw 0;
     if (s.measures.some(m => m.stereo === true && !m.a2 !== !m.b2)) throw 0;
     pet.shots[k] = { ...first, ...(s.second && { second: photo(s.second) }), board: s.board || seen[0] || null, printScale: real(s.printScale), ...(s.scaleErr != null && { scaleErr: num(s.scaleErr, 0, 0.1) }), ...(s.scales && { scales: Object.fromEntries(Object.entries(s.scales).map(([b, v]) => [sheet(b), real(v)])) }), ...(s.scaleErrs && { scaleErrs: Object.fromEntries(Object.entries(s.scaleErrs).map(([b, v]) => [sheet(b), num(v, 0, 0.1)])) }),
-      ...(s.paper && { paper: { id: str(s.paper.id, 24), name: str(s.paper.name, 60), ...(s.paper.edition && { edition: num(s.paper.edition, 1, 99) }), ...(s.paper.printed && { printed: str(s.paper.printed, 10) }) } }), ...(s.posture && { posture: one(s.posture, POSTURE) }), ...(s.level?.length && { level: s.level.map(sheet) }), taken: num(s.taken, 0, 1e14), thumb: s.thumb, ...(s.room && { room: [0, 1, 2, 3].map(i => num(s.room[i], -1e4, 1e4)) }),
-      measures: s.measures.map(m => ({ label: str(m.label, 60), a: pt(m.a), b: pt(m.b), ...(m.a2 && { a2: pt(m.a2) }), ...(m.b2 && { b2: pt(m.b2) }), ...(m.lost && { lost: true }), ...(m.sheet && { sheet: Object.values(MARKERS).find(q => q.board === m.sheet).board }), stereo: m.stereo === true, offset: num(m.offset, -1e5, 1e5), ...(m.offsetB != null && { offsetB: num(m.offsetB, -1e5, 1e5) }), ...(m.code && { code: /^[a-z]+\.[a-zA-Z]+$/.exec(m.code)[0] }), ...(m.on && { on: one(m.on, SURFACE) }),
+      ...(s.paper && { paper: { id: str(s.paper.id, 24), name: str(s.paper.name, 60), ...(s.paper.edition && { edition: num(s.paper.edition, 1, 99) }), ...(s.paper.printed && { printed: str(s.paper.printed, 10) }) } }), ...(s.posture && { posture: one(s.posture, POSTURE) }), ...(s.level?.length && { level: s.level.map(sheet) }), taken: num(s.taken, 0, 1e14), thumb: s.thumb, ...(s.room && { room: [0, 1, 2, 3].map(i => num(s.room[i], -1e4, 1e4)) }), ...(s.edge?.length > 2 && s.edge.length <= 2000 && { edge: s.edge.map(([x, y]) => [num(x, -1e5, 1e5), num(y, -1e5, 1e5)]) }), ...(s.hide?.length && s.hide.length <= 200 && { hide: s.hide.map(b => [0, 1, 2, 3].map(i => num(b[i], -1e5, 1e5))) }),
+      measures: s.measures.map(m => ({ label: str(m.label, 60), a: pt(m.a), b: pt(m.b), ...(m.a2 && { a2: pt(m.a2) }), ...(m.b2 && { b2: pt(m.b2) }), ...(m.lost && { lost: true }), ...(m.sheet && { sheet: Object.values(MARKERS).find(q => q.board === m.sheet).board }), stereo: m.stereo === true, offset: num(m.offset, -1e5, 1e5), ...(m.offsetB != null && { offsetB: num(m.offsetB, -1e5, 1e5) }), ...(m.code && { code: /^[a-z]+\.[a-zA-Z]+$/.exec(m.code)[0] }), ...(m.on && { on: one(m.on, SURFACE) }), ...(m.furs && { furs: [0, 1].map(i => num(m.furs[i], 0, 200)) }), ...(m.seen && { seen: Object.fromEntries(['a', 'b'].filter(e => m.seen[e]).map(e => [e, one(m.seen[e], UNSEEN)])) }),
         ...(m.mm != null && { mm: num(m.mm, 0, 1e6), margin: num(m.margin, 0, 1e6), ...(m.by && { by: basisOf(m.by) }) }), ...(m.was?.length && { was: m.was.slice(0, KEEP).map(w => ({ mm: num(w.mm, 0, 1e6), margin: num(w.margin, 0, 1e6), at: num(w.at, 0, 1e14), why: one(w.why, CHANGED), ...(w.by && { by: basisOf(w.by) }) })) }), ...(m.offsetErr != null && { offsetErr: num(m.offsetErr, 0, 1e4) }) })) };
     refresh(pet.shots[k]);
   }
@@ -977,14 +996,14 @@ async function restore(file) {
 // ---------- routes: #/petId/view ----------
 async function route() {
   const [, id, key] = location.hash.split('/');
-  try { await (id && key && isKey(key) ? measureScreen(id, key) : id ? petScreen(id) : home()); }
+  try { await (id && key === 'work' ? workScreen(id) : id && key && isKey(key) ? measureScreen(id, key) : id ? petScreen(id) : home()); }
   catch (e) { console.error(e); show(el('main', { className: 'wrap' }, el('h1', {}, 'เปิดหน้านี้ไม่ได้'), el('p', {}, e.message))); }
 }
 // Coming from the release before this one, its offline copy can be replaced file by file and leave a mixture for a moment.
 // ponytail: only for that one step up; later releases arrive whole (see sw.js), so this check can go once nobody has the old one.
-const whole = typeof value === 'function' && typeof inPicture === 'function';
-if (whole) { addEventListener('hashchange', route); route(); }
-else show(el('main', { className: 'wrap' }, el('h1', {}, 'กำลังอัปเดตแอป'), el('p', {}, 'ต่ออินเทอร์เน็ตแล้วรอสักครู่ แอปจะเปิดเองเมื่อได้ไฟล์ครบ รูปและค่าที่วัดยังอยู่ครบ'), button('ลองใหม่', () => location.reload(), 'main')));
+const whole = typeof value === 'function' && typeof inPicture === 'function', begin = () => { addEventListener('hashchange', route); route(); };
+const partly = () => show(el('main', { className: 'wrap' }, el('h1', {}, 'กำลังอัปเดตแอป'), el('p', {}, 'ต่ออินเทอร์เน็ตแล้วรอสักครู่ แอปจะเปิดเองเมื่อได้ไฟล์ครบ รูปและค่าที่วัดยังอยู่ครบ'), button('ลองใหม่', () => location.reload(), 'main')));
+if (!whole) partly(); else if (typeof workScreen === 'function') begin(); else document.head.append(el('script', { src: 'work.js', onload: begin, onerror: partly })); // the page of that release does not ask for work.js
 if ('serviceWorker' in navigator && isSecureContext) {
   const sw = navigator.serviceWorker;
   sw.addEventListener('message', e => e.data === 'busy' && tell('ยังอัปเดตไม่ได้', 'ปิดแท็บหรือหน้าต่างอื่นของแอปนี้ก่อน แล้วลองใหม่'));
