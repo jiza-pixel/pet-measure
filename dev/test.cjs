@@ -68,6 +68,14 @@ function run() {
     const g = G.guideFor(view, size), c = { f: 1476, cx: w / 2, cy: h / 2 };
     for (const box of [g.page, g.animal]) for (const p of G.outline(g.pose, c, box)) assert(p.x > 5 && p.x < w - 5 && p.y > 5 && p.y < h - 5, `frame ${view} ${size} ${w}x${h} leaves the picture: ${p.x.toFixed(0)},${p.y.toFixed(0)}`);
   }
+  // so does the frame for 2x wherever there is one, for both photos of a pair and held at least one of the two ways; a camera exactly on it is accepted, one still at the 1x distance is told to step back
+  for (const view in G.LAYOUT) for (const size of ['s', 'm', 'l']) {
+    const near = G.guideFor(view, size), far = G.guideFor(view, size, true); if (!far) { assert(size === 'l' && ['left', 'right', 'top'].includes(view)); continue; }
+    const ways = [[2160, 3840], [3840, 2160]].filter(([w, h]) => { const cam = { f: 2952, cx: w / 2, cy: h / 2 }, two = { ...cam, f: 5904 }, side = M.project(far.pose, cam, [90, 125, 0]).x < cam.cx ? -1 : 1, fits = G.fitsTwice([far.pose, G.swing(far.pose, side * G.AWAY)], [far.page, far.animal], cam); if (!fits) return false;
+      const at = P => solveIn({ w, h, f: 5904, f35: null, source: 'live', markers: Object.keys(M.MARKERS).filter(i => M.MARKERS[i].board === far.board).map(id => ({ id: +id, corners: M.planeCorners(M.MARKERS[id]).map(p => M.project(P, two, [p.x, p.y, 0])) })) }, far.board);
+      for (const P of [far.pose, G.swing(far.pose, side * G.AWAY)]) for (const box of [far.page, far.animal]) for (const p of G.outline(P, two, box)) assert(p.x > 0 && p.x < w && p.y > 0 && p.y < h, `2x frame ${view} ${size} ${w}x${h}`); assert(G.judgeFirst(far, at(far.pose), 0).ok && (far.dist < 1.3 * near.dist || /ถอย/.test(G.judgeFirst(far, at(near.pose), 0).text)), `2x frame ${view} ${size}`); return true; });
+    assert(ways.length && far.dist >= 1.2 * near.dist && far.dist <= 2350 && JSON.stringify(far.animal) === JSON.stringify(near.animal), `2x frame ${view} ${size} fits no way`);
+  }
   assert(G.judgeFirst(g0, v1, 0).ok && !G.judgeFirst(g0, null, 0).ok && !G.judgeFirst(g0, solve(look({ ...g0.pose, t: g0.pose.t.map((t, i) => t + (i ? 0 : 150)) })), 0).ok && !G.judgeFirst(g0, v2, 0).ok && !G.judgeFirst(g0, v1, 9).ok, 'judgeFirst');
   const zoomed = k => ({ ...g0.pose, t: [g0.pose.t[0] * k + 90 * (k - 1), g0.pose.t[1] * k + 125 * (k - 1), g0.pose.t[2] * k] }); // nearer, sheet still in the middle of its frame
   assert(!G.judgeFirst(g0, solve(look(zoomed(1 / 1.24))), 0).ok && G.judgeFirst(g0, solve(look(zoomed(1.1))), 0).ok, 'first photo must hold the whole animal');

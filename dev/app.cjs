@@ -1,4 +1,4 @@
-// node app.cjs [some of: storage|backups|pages|fingerprints|measuring|order|fingers|pixels|offsets|sheets|reference|rounds|hints|matching|device|camera|update] - what must survive when things go wrong: failed saves, broken backups, stray fingers, a moving camera, half-finished updates.
+// node app.cjs [some of: storage|backups|pages|fingerprints|measuring|order|fingers|pixels|offsets|sheets|reference|rounds|hints|matching|device|camera|lens|update] - what must survive when things go wrong: failed saves, broken backups, stray fingers, a moving camera, half-finished updates.
 const { webkit, chromium, devices } = require('playwright'), assert = require('assert'), http = require('http'), fs = require('fs'), path = require('path');
 const root = path.resolve(__dirname, '../app'), types = { '.html': 'text/html', '.js': 'text/javascript', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2', '.png': 'image/png', '.pdf': 'application/pdf' };
 const PORT = +process.env.PORT || 8126, release = { change: null }; // change(file, text) lets the update test serve another release on the second port
@@ -392,6 +392,32 @@ async function camera(browser) {
   assert(r.green2 && r.pair.keys.join() === 'abcd1/left,abcd1/left/2,abcd1/left/draft/7' && r.pair.room && Math.abs(r.pair.mm - 615.8) <= r.pair.margin && Math.abs(r.pair.apart - 27) < 3, JSON.stringify(r)); pass(`  camera pair measures 615.8 mm as ${r.pair.mm.toFixed(1)} ±${r.pair.margin.toFixed(1)}`);
 }
 
+// The camera made of all lenses is left for the main lens, that one is taken at 2x where the frame fits, and the lens worked out at 2x is the same lens at 1x.
+async function lens(browser) {
+  const { page, errors } = await open(browser, { viewport: { width: 812, height: 375 } });
+  const r = await page.evaluate(async () => {
+    const pic = new Image(); pic.src = URL.createObjectURL(A); await pic.decode(); const c = document.createElement('canvas'), g = c.getContext('2d'); let near = 1; const size = (w, h) => { c.width = w; c.height = h; }; size(1920, 1080);
+    // photo A stands for what the lens sees at 1x; at 2x the middle of it is drawn twice as large
+    setInterval(() => { const h = near * Math.min(c.width, c.height) / 2, w = h * 0.75; g.fillStyle = '#ccc'; g.fillRect(0, 0, c.width, c.height); g.drawImage(pic, (c.width - w) / 2, (c.height - h) / 2, w, h); }, 40);
+    const $ = s => document.querySelector(s), until = async (f, ms = 12000) => { for (let t = 0; t < ms; t += 25) { if (f()) return true; await wait(25); } return false; }, out = {}, asked = [], live = [];
+    const NAMES = { th: ['กล้องสามตัวด้านหลัง', 'กล้องคู่ด้านหลังมุมกว้าง', 'กล้องด้านหลัง', 'กล้องด้านหน้า'], en: ['Back Triple Camera', 'Back Dual Wide Camera', 'Back Camera', 'Front Camera'], de: ['Rückwärtige Triple-Kamera', 'Rückwärtige Dual-Weitwinkelkamera', 'Rückkamera', 'Frontkamera'] }; let names = NAMES.th, single = false;
+    navigator.mediaDevices.enumerateDevices = async () => names.map((label, i) => ({ kind: 'videoinput', deviceId: 'd' + i, label }));
+    navigator.mediaDevices.getUserMedia = async ({ video }) => { const i = video.deviceId ? +video.deviceId.exact[1] : single ? 2 : 0; asked.push(i); near = 1; const s = c.captureStream(25), t = s.getVideoTracks()[0], min = i < 2 ? 0.5 : 1; live.push(t);
+      Object.defineProperty(t, 'label', { value: names[i] }); t.getCapabilities = () => ({ zoom: { min, max: 10 } }); t.getSettings = () => ({ width: c.width, height: c.height, zoom: near }); t.applyConstraints = async ({ zoom }) => { near = zoom; }; return s; };
+    const pet = { id: 'abcd1', name: 'x', species: 'แมว', size: 's', note: '', created: 1, shots: {} }; await savePet(pet); location.hash = '/abcd1'; await wait(300); const shut = () => [...document.querySelectorAll('.cam button')].find(b => b.innerText === 'ปิด').click();
+    const start = async (mode = 'one', key = 'left') => { asked.length = 0; liveCamera(pet, key, mode); await until(() => $('.cam .msg') && !/กำลัง/.test($('.cam .msg').textContent)); return [asked.join(), $('.lens').hidden ? 'none' : $('.lens').textContent, near, live.filter(t => t.readyState === 'live').length].join(' '); };
+    out.th = await start(); $('.lens').click(); await until(() => $('.lens').textContent === '1x' && near === 1); out.back = near; await wait(600); size(1080, 1920); await wait(500); out.chosen = near; shut();
+    names = NAMES.en; pet.size = 'm'; out.up = await start('pair'); size(1920, 1080); await until(() => near === 2); await wait(500); out.turned = [near, $('.lens').textContent].join(' '); shut();
+    pet.size = 'l'; out.none = await start(); shut(); names = NAMES.de; pet.size = 's'; out.de = await start(); shut(); names = NAMES.en; single = true; out.one = await start(); size(3840, 2160); await wait(500);
+    // a picture at 2x and one at 1x: the same lens, the same length
+    const shoot = async () => { const b = [...document.querySelectorAll('.cam button')].find(b => b.innerText === 'ถ่ายเลย'); await until(() => !b.disabled); b.click(); await until(() => $('.view') && !$('.busy')); await wait(300); const s = (await first()).shots.left, k = near * 1080 / 4032, P = ([x, y]) => ({ x: (x - 1512) * k + s.w / 2, y: (y - 2016) * k + s.h / 2, s: 1 }), m = { a: P([1000, 1717]), b: P([1500, 1869]), offset: 100 }, V = (s.measures.push(m), remeasure(s)); return { zoom: s.zoom, f: s.f, lens: s.lens, mm: m.mm, from: lensDistance(V[0]), s }; };
+    const a = await shoot(); location.hash = '/abcd1'; await wait(300); const again = await getPet('abcd1'); Object.assign(pet, again); await start(); $('.lens').click(); await until(() => near === 1); await wait(700); const b = await shoot(); out.two = [a, b].map(({ s, ...v }) => v);
+    const p = structuredClone(b.s), q = structuredClone(a.s); p.known = 1; p.f *= 1.1; carryLens(p, q); out.carried = [q.known, q.f / a.f]; out.own = ownLens(a.s) / a.f; out.saved = cleanPet({ ...structuredClone(await first()), shots: { left: structuredClone(a.s) } }).shots.left.zoom; return out;
+  });
+  assert(r.th === '0,2 2x 2 1' && r.back === 1 && r.chosen === 1, JSON.stringify(r)); assert(r.up === '0,2 1x 1 1' && r.turned === '2 2x' && r.none === '0,2 none 1 1' && r.de === '0 none 1 1' && r.one === '2 2x 2 1', JSON.stringify(r)); pass('the main lens is used by itself, at 2x where the frame fits, and stays at what was chosen');
+  assert(r.two[0].zoom === 2 && r.two[1].zoom === undefined && r.two[0].lens === r.two[1].lens && Math.abs(r.two[0].f / r.two[1].f - 2) < 1e-9 && Math.abs(r.two[0].mm - r.two[1].mm) < 2 && Math.abs(r.two[0].from / r.two[1].from - 1) < 0.02 && r.carried[0] === 2 && Math.abs(r.carried[1] - 1.1) < 1e-9 && Math.abs(r.own - 1) < 1e-9 && r.saved === 2, JSON.stringify(r)); assert.deepEqual(errors, []); pass(`   ${r.two[0].mm.toFixed(1)} mm at 2x, ${r.two[1].mm.toFixed(1)} mm at 1x, one lens for both`);
+}
+
 // 10 and 49: photos of the sheet alone, and the phone tried out from the app itself
 async function device(browser) {
   const { page, errors } = await open(browser, devices['iPhone 15 Pro']), r = await page.evaluate(async () => {
@@ -418,6 +444,6 @@ async function update(browser) { // release 1 is installed, release 2 arrives wi
 
 (async () => {
   const servers = [await serve(PORT), await serve(PORT + 1, (f, t) => release.change(f, t))], [wk, edge] = await Promise.all([webkit.launch(), chromium.launch({ channel: 'msedge' })]);
-  const done = await Promise.allSettled([[storage, wk], [backups, wk], [pages, wk], [fingerprints, wk], [measuring, wk], [order, wk], [fingers, wk], [pixels, wk], [offsets, wk], [sheets, wk], [reference, wk], [rounds, wk], [mixing, wk], [hints, wk], [matching, wk], [device, wk], [camera, edge], [update, edge]].filter(([part]) => process.argv.length < 3 || process.argv.includes(part.name)).map(([part, browser]) => part(browser))); await Promise.all([wk.close(), edge.close()]); servers.forEach(s => { s.close(); s.closeAllConnections(); });
+  const done = await Promise.allSettled([[storage, wk], [backups, wk], [pages, wk], [fingerprints, wk], [measuring, wk], [order, wk], [fingers, wk], [pixels, wk], [offsets, wk], [sheets, wk], [reference, wk], [rounds, wk], [mixing, wk], [hints, wk], [matching, wk], [device, wk], [camera, edge], [lens, edge], [update, edge]].filter(([part]) => process.argv.length < 3 || process.argv.includes(part.name)).map(([part, browser]) => part(browser))); await Promise.all([wk.close(), edge.close()]); servers.forEach(s => { s.close(); s.closeAllConnections(); });
   const failed = done.filter(d => d.status === 'rejected'); failed.forEach(d => console.error('FAILED', d.reason.message.slice(0, 1200))); console.log(failed.length ? 'something failed' : 'all checks passed'); process.exit(failed.length ? 1 : 0);
 })();

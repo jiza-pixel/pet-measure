@@ -1,20 +1,22 @@
 // Shooting guide: where the marker sheet and the animal belong in the picture, like the frame for photographing an ID card.
 // Everything is laid out in real millimetres at the recommended distance, so the frame is right for any lens or screen shape.
 const SIZES = { s: 'เล็ก ยาวไม่เกิน 45 ซม.', m: 'กลาง ยาวไม่เกิน 70 ซม.', l: 'ใหญ่ ยาวไม่เกิน 120 ซม.' };
-// room: [camera distance, width, height] kept for the animal. sheet: which side of the picture the sheet stands on.
+// room: [camera distance, width, height, distance at 2x] kept for the animal. sheet: which side of the picture the sheet stands on.
+// From twice as far a wrong offset does half the harm, and at 2x the picture is as large as before. The 2x distance is the smallest at which both photos of a pair fit, held upright or, for the longer sides, sideways; none where that would be too far.
 const LAYOUT = {
-  left: { board: 'big', sheet: 1, floor: true, label: 'น้องอยู่ในกรอบ หัวทางซ้าย', room: { s: [1050, 450, 420], m: [1500, 700, 620], l: [2300, 1200, 900] } },
-  right: { board: 'big', sheet: -1, floor: true, label: 'น้องอยู่ในกรอบ หัวทางขวา', room: { s: [1050, 450, 420], m: [1500, 700, 620], l: [2300, 1200, 900] } },
-  back: { board: 'big', sheet: 1, floor: true, label: 'หันหลังให้กล้อง', room: { s: [900, 250, 420], m: [1200, 400, 620], l: [1900, 550, 900] } },
-  front: { board: 'face', sheet: 1, label: 'ใบหน้าอยู่ในกรอบ', room: { s: [550, 140, 170], m: [700, 220, 260], l: [900, 300, 340] } },
-  top: { board: 'big', sheet: 1, label: 'หัวอยู่ด้านบน', room: { s: [1100, 220, 520], m: [1400, 350, 800], l: [1800, 500, 1250] } },
+  left: { board: 'big', sheet: 1, floor: true, label: 'น้องอยู่ในกรอบ หัวทางซ้าย', room: { s: [1050, 450, 420, 2050], m: [1500, 700, 620, 2100], l: [2300, 1200, 900] } },
+  right: { board: 'big', sheet: -1, floor: true, label: 'น้องอยู่ในกรอบ หัวทางขวา', room: { s: [1050, 450, 420, 2050], m: [1500, 700, 620, 2100], l: [2300, 1200, 900] } },
+  back: { board: 'big', sheet: 1, floor: true, label: 'หันหลังให้กล้อง', room: { s: [900, 250, 420, 1500], m: [1200, 400, 620, 2000], l: [1900, 550, 900, 2350] } },
+  front: { board: 'face', sheet: 1, label: 'ใบหน้าอยู่ในกรอบ', room: { s: [550, 140, 170, 900], m: [700, 220, 260, 1050], l: [900, 300, 340, 1250] } },
+  top: { board: 'big', sheet: 1, label: 'หัวอยู่ด้านบน', room: { s: [1100, 220, 520, 1500], m: [1400, 350, 800, 1750], l: [1800, 500, 1250] } },
 };
 const PAGE = { big: [-15, -23, 210, 297], face: [-10, -10, 90, 90] }; // printed sheet around its markers: x, y, width, height
 const pageOf = board => PAGE[board] || [0, 0, MARKERS[board.slice(1)].size, MARKERS[board.slice(1)].size]; // single markers have no sheet of their own
 
-// Ideal first photo: camera square on, sheet beside the animal. Rectangles are in board millimetres.
-function guideFor(view, size) {
-  const { board, sheet, floor, label, room } = LAYOUT[view], [dist, w, h] = room[size], [px, py, pw, ph] = PAGE[board], gap = board === 'face' ? 30 : 50, half = (w + gap + pw) / 2;
+// Ideal first photo: camera square on, sheet beside the animal. Rectangles are in board millimetres. far = the frame for 2x, null where there is none.
+function guideFor(view, size, far) {
+  const { board, sheet, floor, label, room } = LAYOUT[view], [near, w, h, away] = room[size], dist = far ? away : near; if (!dist) return null;
+  const [px, py, pw, ph] = PAGE[board], gap = board === 'face' ? 30 : 50, half = (w + gap + pw) / 2;
   const t = [(sheet > 0 ? half - pw : -half) - px, (floor ? h / 2 - ph : -ph / 2) - py, dist];
   return { board, label, dist, page: PAGE[board], animal: [(sheet > 0 ? -half : half - w) - t[0], -h / 2 - t[1], w, h], pose: { axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], normal: [0, 0, 1], t } };
 }
@@ -34,6 +36,9 @@ const reach = (pts, c) => Math.sqrt(pts.reduce((s, p) => s + (p.x - c.x) ** 2 + 
 
 // Does the room kept for the animal fall inside the picture this camera really takes?
 const inPicture = (seen, rect) => outline(seen.pose, seen.cam, rect).every(p => Math.abs(p.x / seen.cam.cx - 1) <= 1 && Math.abs(p.y / seen.cam.cy - 1) <= 1);
+
+// Do the frames of these poses still fit when a camera of focal length cam.f enlarges twice? A little is left free all round.
+const fitsTwice = (poses, rects, cam) => poses.every(pose => rects.every(r => inPicture({ pose, cam: { ...cam, f: cam.f * 2 * 1.04 } }, r)));
 
 // Compare the sheet as seen with the frame. view = solveView() of the live picture (null if the sheet is not seen).
 function judgeFirst(guide, seen, level) {
@@ -109,4 +114,4 @@ function drawGuide(g, S, area, { view, sheet, animal, label, sheetLabel, verdict
   }
 }
 
-if (typeof module === 'object') module.exports = { LAYOUT, AWAY, guideFor, swing, outline, judgeFirst, judgeSecond };
+if (typeof module === 'object') module.exports = { LAYOUT, AWAY, fitsTwice, guideFor, swing, outline, judgeFirst, judgeSecond };
