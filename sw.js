@@ -1,6 +1,6 @@
 // Offline support. Every release is one complete set of files under its own name, so parts of two releases never run together.
 // CACHE ends in a fingerprint of the files; dev/test.cjs says what it must be. Without a new name nobody gets the update.
-const CACHE = 'pet-measure-3-0d7bfa21';
+const CACHE = 'pet-measure-3-5c41c1ac';
 const FILES = ['./', 'app.js', 'measure.js', 'guide.js', 'work.js', 'worker.js', 'opencv.js', 'manifest.webmanifest', 'icon.png', 'markers.pdf', 'fonts/thai-400.woff2', 'fonts/thai-600.woff2', 'fonts/latin-400.woff2', 'fonts/latin-600.woff2'];
 addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(`${f}?${CACHE}`, { cache: 'reload' })))))); // the query gets past copies kept along the way
 // A new release waits until every window of the app is closed, or until its button is pressed with only that window open.
