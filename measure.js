@@ -307,12 +307,13 @@ const offsetErr = m => m.offsetErr ?? 10; // mm; nobody lines a spot on an anima
 // How far the number may be used. 'pass' = the 95% margin is within 3% of the length (5 mm for short lines) and nothing is left unchecked: four corners of a lone marker
 // always fit, a marker that had to be left out says the picture has a fault, and a spot in photo 2 that slid along the line of sight of photo 1 shows nowhere in the maths, so somebody has to have said that the two are the same (see alike).
 // 'rough' = a number to go by, no more. 'no' = no number. main = what to put right first: that fault, or the largest part of the margin.
+// m.seen = { a, b }: what somebody said is in the way of that spot (UNSEEN in app.js), nothing = seen plainly.
 // A spot of photo 2 found by sameSpot() or compared by eye carries `like` = where the spot of photo 1 was at that moment. Moving either of them ends it.
 const alike = m => ['a', 'b'].every(e => { const l = m[e + '2']?.like; return l && l[0] === m[e].x && l[1] === m[e].y; });
 const PASS = mm => Math.max(5, 0.03 * mm);
 function accept(m, r, used) {
   m.parts = null; if (m.mm == null) return { level: 'no', main: m.bad || 'ends' };
-  const fault = used.map(v => v.flaw).find(Boolean) || (used.some(v => v.unruled) ? 'print' : used.some(v => v.pts.odd != null) ? 'odd' : used.some(alone) ? 'lone' : m.stereo && !alike(m) ? 'alike' : null), parts = { offset: r.byOffset || 0, lens: r.byLens, spots: r.bySpots, sheet: r.bySheet, print: r.byPrint }, most = Object.keys(parts).reduce((a, b) => (parts[b] > parts[a] ? b : a)); m.parts = parts;
+  const fault = used.map(v => v.flaw).find(Boolean) || (m.seen?.a || m.seen?.b ? 'unseen' : used.some(v => v.unruled) ? 'print' : used.some(v => v.pts.odd != null) ? 'odd' : used.some(alone) ? 'lone' : m.stereo && !alike(m) ? 'alike' : null), parts = { offset: r.byOffset || 0, lens: r.byLens, spots: r.bySpots, sheet: r.bySheet, print: r.byPrint }, most = Object.keys(parts).reduce((a, b) => (parts[b] > parts[a] ? b : a)); m.parts = parts;
   return m.margin <= PASS(m.mm) && !fault ? { level: 'pass', main: null } : { level: 'rough', main: fault || most };
 }
 // Goes up whenever the same photo and spots may give another number than before. Lines saved by the releases before this one carry none.
@@ -562,4 +563,4 @@ function detectMarkers(cv, image) {
   } finally { [grey, corners, ids, rejected, dict, par, ref, det].forEach(o => o.delete()); }
 }
 
-if (typeof module === 'object') module.exports = { lengthText, spreadText, briefText, KEEP, perAxis, SPREAD, scaleFrom, SCALE_ERR, scaleErrOf, solveShot, accept, FORMULA, PASS, aggregateSessions, offsetB, amount, scaleOf, oneLine, offsetErr, weak, MARKERS, onBoard, boardName, dot, unit, planeCorners, homography, apply, invert, mul, focalFrom35, boardPoints, pose, viewPose, posed, plane, sift, chance, isWhole, WHOLE, focalErr, LENS_SURE, LENS_GUESS, sight, project, meet, apart, lensDistance, focalAt, solveView, shiftPlane, measure, measure3d, value, remeasure, boardsIn, quality, otherSheets, boardHealth, lensKey, exif, origin, suggestEdge, reader, sameSpot, alike, evenOut, detectMarkers, markerEdges, toGrey, assessImage, LIGHT, shade };
+if (typeof module === 'object') module.exports = { median, lengthText, spreadText, briefText, KEEP, perAxis, SPREAD, scaleFrom, SCALE_ERR, scaleErrOf, solveShot, accept, FORMULA, PASS, aggregateSessions, offsetB, amount, scaleOf, oneLine, offsetErr, weak, MARKERS, onBoard, boardName, dot, unit, planeCorners, homography, apply, invert, mul, focalFrom35, boardPoints, pose, viewPose, posed, plane, sift, chance, isWhole, WHOLE, focalErr, LENS_SURE, LENS_GUESS, sight, project, meet, apart, lensDistance, focalAt, solveView, shiftPlane, measure, measure3d, value, remeasure, boardsIn, quality, otherSheets, boardHealth, lensKey, exif, origin, suggestEdge, reader, sameSpot, alike, evenOut, detectMarkers, markerEdges, toGrey, assessImage, LIGHT, shade };

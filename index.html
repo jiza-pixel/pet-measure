@@ -75,6 +75,15 @@ td small{font-weight:400}
 .m output{font-weight:600;font-size:22px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .m output small{font-weight:400}
 .def{display:none}.m.on .def{display:grid;gap:4px}.m.on div.def{grid-template-columns:96px 1fr;gap:12px;align-items:center;font-size:15px}.def canvas{width:96px;height:96px;background:var(--mat)}
+.m.on details.def{display:block}.ends{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ends>span{grid-column:1/-1}
+/* the worksheet */
+.tick{grid-template-columns:auto 1fr;align-items:center;gap:10px;min-height:44px}.tick input{width:24px;height:24px;min-height:0;accent-color:var(--mat)}
+.work th{text-align:right;font-weight:400;font-size:14px;color:var(--soft);padding:2px 0 2px 12px}.work th:first-child{text-align:left;padding-left:0}
+.work td:nth-child(2){text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;padding-left:12px}.work td button{min-height:44px;padding:4px 0;text-align:left;font-weight:600;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}.work td small{display:block}.work td:not(:first-child) small{display:inline}.work .off1{color:var(--soft)}
+.plan{display:grid;grid-template-columns:64px 1fr;gap:14px;border-top:1.5px solid var(--line);padding-top:12px}.spot{width:100%;height:auto;display:block}
+.mark{position:fixed;inset:0;z-index:10;background:#000;color:#fff;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.mark .msg{padding:calc(10px + env(safe-area-inset-top)) 16px 10px;text-align:center}.mark .photo{position:relative}.mark canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none}
+.mark .bar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:10px 8px calc(12px + env(safe-area-inset-bottom))}.mark .bar button{color:#fff;background:none;border-color:#fff;padding:8px 12px}.mark .bar .main{background:var(--tape);color:var(--ink)}
 .three{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .lv{display:inline-block;font-size:13px;font-weight:600;padding:1px 8px;border:1.5px solid var(--ink);border-radius:4px;margin-left:6px;white-space:nowrap;vertical-align:middle}.lv.pass{background:#CDEBD9}.lv.rough{background:var(--tape)}.lv.no{border-color:var(--stop);color:var(--stop)}
 td .lv{display:table;margin:2px 0 0 auto}td .mend{display:block;color:var(--ink)}
@@ -112,6 +121,7 @@ dialog::backdrop{background:#0E4A3Ccc}
 <noscript>แอปนี้ต้องเปิด JavaScript ใน Safari</noscript>
 <script src="measure.js"></script>
 <script src="guide.js"></script>
+<script src="work.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
