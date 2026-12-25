@@ -110,6 +110,7 @@ function ghost(view, pose) { // drawn once, opaque, so overlapping shapes read a
   }
   return (ghosts[kept] = c);
 }
+const shape = (view, pose) => { const c = document.createElement('canvas'); c.width = c.height = 480; c.getContext('2d').drawImage(ghost(view, pose), 0, 0); return c; }; // a copy for the page: the one kept is drawn over the camera
 
 // g is already scaled to CSS pixels; S maps photo pixels to the screen; area = the picture's rectangle on screen.
 function drawGuide(g, S, area, { view, pose, sheet, animal, label, sheetLabel, verdict }) {

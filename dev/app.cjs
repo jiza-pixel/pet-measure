@@ -63,6 +63,14 @@ async function pages(browser) {
     for (const ms of [0, 5, 20, 60, 150]) { await go('/abcd1', ''); out[ms] = [await go('/abcd1/left', '/abcd1', ms), await go('/abcd1/left', '', ms), await go('/abcd1', '/abcd1/left', ms)].join(); } return out;
   });
   for (const ms in r) assert.equal(r[ms], 'pet,home,measure', JSON.stringify(r)); assert.deepEqual(errors, []); pass('   the page last asked for is the one that shows, however quickly pages are changed');
+  const o = await page.evaluate(async () => { // what is still to do before leaving, and who held the tape
+    const out = {}, list = () => [...document.querySelectorAll('.ready li')].map(l => [l.className, l.textContent]), home = async () => { location.hash = '/abcd1'; await wait(200); location.hash = ''; await wait(400); return list(); };
+    localStorage.removeItem('papers'); localStorage.removeItem('saved-all'); out.start = await home(); localStorage.setItem('papers', JSON.stringify([{ id: 'p1', name: '1', scale: 1, err: 0.0017 }])); setting('saved-all', Date.now() - 3 * 864e5); out.after = await home(); setting('saved-all', Date.now() - 9 * 864e5); out.old = (await home()).at(-1); out.bars = document.querySelectorAll('.pets .tape').length;
+    location.hash = '/abcd1/list'; await wait(400); const who = [...document.querySelectorAll('label')].find(l => /ใครเป็นคนวัดสาย/.test(l.textContent)).querySelector('input'); who.value = 'เอ'; await who.onchange({ target: who }); const e = document.querySelector('[aria-label$="จากสายวัด เซนติเมตร"]'); e.value = '7'; await e.onchange({ target: e }); await wait(200);
+    out.taped = (await first()).taped.who; out.said = shopText(await first()).split('\n').at(-1); out.kept = cleanPet(structuredClone(await first())).taped.who; const f = document.querySelector('[aria-label$="จากสายวัด เซนติเมตร"]'); f.value = ''; await f.onchange({ target: f }); out.gone = 'taped' in await first(); return out;
+  });
+  assert(o.start[0][0] === '' && /ยังไม่ได้วัด/.test(o.start[0][1]) && /ยังไม่เคยสำรอง/.test(o.start.at(-1)[1]) && o.after[0][0] === 'ok' && o.after.at(-1)[0] === 'ok' && /3 วันก่อน/.test(o.after.at(-1)[1]) && o.old[0] === '' && /9 วันก่อน/.test(o.old[1]) && o.bars === 1, JSON.stringify(o)); pass('A31 what is left to do before leaving is on the first page');
+  assert(o.taped === 'เอ' && o.kept === 'เอ' && /^สายวัดโดย เอ เมื่อ /.test(o.said) && !o.gone, JSON.stringify(o)); pass('A9 who held the tape, and when, goes along with the numbers');
 }
 
 async function backups(browser) {

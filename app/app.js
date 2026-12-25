@@ -95,12 +95,13 @@ function el(tag, props, ...kids) { // text always goes in as text nodes, never a
   return e;
 }
 const button = (text, onclick, className = '') => el('button', { type: 'button', onclick, className }, text);
+const tape = share => el('span', { className: 'tape', 'aria-hidden': 'true' }, share > 0 && el('i', { style: `width:${Math.round(100 * share)}%` })); // how much of something is there, as a tape pulled out so far
 const show = (...nodes) => { app.replaceChildren(...nodes.flat()); scrollTo(0, 0); };
 const setting = (k, v) => { if (v === undefined) return +localStorage.getItem(k) || null; localStorage.setItem(k, v); };
 function dialog(...kids) {
   const d = el('dialog', { className: 'stack' }, ...kids);
   d.addEventListener('close', () => d.remove());
-  if (kids[0]?.tagName === 'H2' && !d.querySelector('input, select')) Object.assign(kids[0], { tabIndex: -1, autofocus: true }); // otherwise the first button gets the focus, and a long text is scrolled down to it
+  if (kids[0]?.tagName === 'H2' && !d.querySelector('input:not([type=file]):not([type=checkbox]), textarea')) Object.assign(kids[0], { tabIndex: -1, autofocus: true }); // otherwise the first button gets the focus, and a long text is scrolled down to it
   document.body.append(d); d.showModal(); return d;
 }
 const typed = text => { const v = amount(text); if (text.trim() && Number.isNaN(v)) tell('อ่านตัวเลขไม่ได้', `“${text.trim().slice(0, 30)}” ไม่ใช่ตัวเลขทั้งหมด จึงยังใช้ค่าเดิม กรอกเฉพาะตัวเลข เช่น 98.5`); return v; };
@@ -256,7 +257,7 @@ async function runDeviceChecks() {
     await step('เขียนและอ่านที่เก็บข้อมูล 4 MB', async () => { const key = 'check', t = performance.now(), b = new Blob([Uint8Array.from({ length: 4e6 }, (_, i) => i * 31 + (i >> 8))]), p = await pack(b), was = await sha(b); try { await store('photos', 'readwrite', s => s.put(p, key)); return [await sha(await getPhoto(key)) === was, since(t)]; } finally { await store('photos', 'readwrite', s => s.delete(key)); } });
     await step('รูปและค่าที่เก็บไว้', async () => { const t = performance.now(); let n = 0, lost = 0, other = 0; const pets = await allPets(); for (const p of pets) for (const k in p.shots) for (const i of p.shots[k].second ? [0, 1] : [0]) { const b = await getPhoto(photoKey(p.id, k, i)), q = i ? p.shots[k].second : p.shots[k]; if (!b) lost++; else if (q.sha && await sha(b) !== q.sha) other++; else n++; } return [!lost && !other, `สัตว์เลี้ยง ${pets.length} ตัว รูปครบถ้วน ${n} รูป${lost ? ` หาย ${lost}` : ''}${other ? ` ไม่ตรงกับที่ใช้วัด ${other}` : ''} ${since(t)}`]; });
     await step('พื้นที่และการเก็บถาวร', async () => { const { usage, quota } = await navigator.storage.estimate(), kept = await navigator.storage.persisted(); return [kept && quota - usage > 5e8, `ใช้ ${(usage / 1e6).toFixed(0)} MB เหลือ ${((quota - usage) / 1e9).toFixed(1)} GB ${kept ? 'เก็บถาวร' : 'ระบบอาจลบเองได้ เพิ่มแอปไปยังหน้าจอโฮมแล้วเปิดจากไอคอน'}`]; });
-    await step('ใช้ได้เมื่อไม่มีเน็ต', async () => { const sets = (await caches.keys()).filter(k => k.startsWith('pet-measure-')), files = sets.length ? (await (await caches.open(sets[0])).keys()).length : 0; return [files > 0 && !!navigator.serviceWorker.controller, files ? `ชุด ${sets.join(', ')} ${files} ไฟล์` : 'ยังไม่ได้เก็บแอปไว้ในเครื่อง ปิดแล้วเปิดแอปใหม่ขณะมีเน็ต']; });
+    await step('ใช้ได้เมื่อไม่มีเน็ต', async () => { const sets = (await caches.keys()).filter(k => k.startsWith('pet-measure-')), box = sets.length && await caches.open(sets[0]), sizes = box ? await Promise.all((await box.keys()).map(async q => (await (await box.match(q)).blob()).size)) : [], files = sizes.length; return [files > 0 && sizes.every(n => n > 0) && !!navigator.serviceWorker.controller, files ? `ชุด ${sets.join(', ')} ${files} ไฟล์` : 'ยังไม่ได้เก็บแอปไว้ในเครื่อง ปิดแล้วเปิดแอปใหม่ขณะมีเน็ต']; });
     await step('บันทึกไฟล์สำรอง', async () => [true, navigator.canShare?.({ files: [new File(['x'], 'x.petbackup', { type: 'application/octet-stream' })] }) ? 'ผ่านหน้าต่างแชร์' : 'ดาวน์โหลด']);
     await step('เครื่อง', async () => [true, `${/Android [\d.]+/.exec(navigator.userAgent)?.[0] || /OS (\d+[_\d]*) like/.exec(navigator.userAgent)?.[1].replaceAll('_', '.') || 'ไม่ใช่มือถือ'} ${BROWSER} ${/(?:Version|Chrome)\/([\d.]+)/.exec(navigator.userAgent)?.[1] || '-'} จอ ${screen.width}×${screen.height}×${devicePixelRatio} ${matchMedia('(display-mode: standalone)').matches || navigator.standalone ? 'เปิดจากหน้าจอโฮม' : 'เปิดในเบราว์เซอร์'}`]);
   });
@@ -273,19 +274,28 @@ async function sentPhotos(pets) {
   return el('section', { className: 'stack' }, el('h2', {}, `มีรูปส่งเข้ามา ${files.length} รูป`), pets.length ? [el('label', {}, 'ของตัวไหน', who), el('label', {}, 'มุมไหน', where)] : el('p', {}, 'เพิ่มสัตว์เลี้ยงก่อน แล้วเลือกว่ารูปนี้ของใคร'), el('div', { className: 'row' },
     pets.length > 0 && button('ใช้วัด', async () => { const pet = await getPet(who.value), had = roundsOf(pet, where.value), key = had.length ? `${where.value}~${roundOf(had.at(-1)) + 1}` : where.value; await newShot(pet, key, files, 'file'); if (pet.shots[key]) await clear(); }, 'main'), button('ทิ้งรูปนี้', async () => { await clear(); route(); }, 'quiet')));
 }
+// What has to be right before leaving for a client, as [is it, what it says, what mends it]. Only things known without opening the camera.
+async function readiness(pets) {
+  const kept = await navigator.storage?.persisted?.().catch(() => false), sets = window.caches ? (await caches.keys()).filter(k => k.startsWith('pet-measure-')) : [], saved = setting('saved-all'), days = saved && Math.floor((Date.now() - saved) / 864e5), sure = paperNow().err <= SCALE_ERR.sides;
+  return [
+    [sure, sure ? `วัดขนาด${paperNow().name}ด้วยไม้บรรทัดแล้ว` : `ยังไม่ได้วัด${paperNow().name}ด้วยไม้บรรทัดครบสองแนว ทุกค่าจะเป็นแค่ประมาณการ`, !sure && ['วัดแผ่น', () => editPaper(paperNow())]],
+    [sets.length > 0 && !!navigator.serviceWorker?.controller, sets.length && navigator.serviceWorker?.controller ? 'เปิดแอปได้แม้ไม่มีเน็ต' : 'ยังเปิดตอนไม่มีเน็ตไม่ได้ ปิดแล้วเปิดแอปใหม่ขณะมีเน็ต'],
+    [!!kept, kept ? 'เครื่องเก็บข้อมูลถาวร' : 'เครื่องอาจลบข้อมูลเองได้ เพิ่มแอปไปยังหน้าจอโฮมแล้วเปิดจากไอคอน'],
+    ...(pets.length ? [[saved && days <= 7, !saved ? 'ยังไม่เคยสำรองข้อมูล' : `สำรองข้อมูลล่าสุด${days ? ` ${days} วันก่อน` : 'วันนี้'}`, !(saved && days <= 7) && ['สำรองเลย', () => backup()]]] : [])];
+}
 async function home() {
   const here = location.hash, pets = (await allPets()).sort((a, b) => b.created - a.created); if (location.hash !== here) return;
   const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-  const file = el('input', { type: 'file', hidden: true, onchange: e => e.target.files[0] && restore(e.target.files[0]) }), sent = await sentPhotos(pets); if (location.hash !== here) return;
+  const file = el('input', { type: 'file', hidden: true, onchange: e => e.target.files[0] && restore(e.target.files[0]) }), sent = await sentPhotos(pets), ready = await readiness(pets), left = ready.filter(r => !r[0]).length; if (location.hash !== here) return;
   show(
-    el('header', { className: 'mat home' }, el('h1', {}, 'วัดตัวน้อง'), el('p', {}, 'วัดสัดส่วนหมาแมวจากรูปถ่าย 5 มุม เทียบขนาดกับแผ่น Marker')),
+    el('header', { className: 'mat home' }, el('div', {}, el('h1', {}, 'วัดตัวน้อง'), el('p', {}, 'วัดสัดส่วนหมาแมวจากรูปถ่าย เทียบขนาดกับแผ่น Marker')), el('div', { className: 'hero', 'aria-hidden': 'true' }, shape('left'))),
     el('main', { className: 'wrap' }, news, sent,
       pets.length
         ? el('ul', { className: 'pets' }, pets.map(p => {
-          const shots = Object.values(p.shots), t = (p.shots.front || shots[0])?.thumb;
+          const shots = Object.values(p.shots), t = (p.shots.front || shots[0])?.thumb, list = shopRows(p), done = list.filter(q => q.r || q.tape).length;
           return el('li', {}, el('button', { type: 'button', onclick: () => (location.hash = '/' + p.id) },
-            t ? el('img', { className: 'thumb', src: t, alt: '' }) : el('div', { className: 'thumb' }),
-            el('span', {}, p.name, el('small', {}, `${p.species} ถ่ายแล้ว ${Object.keys(VIEWS).filter(k => roundsOf(p, k).length).length} จาก ${Object.keys(VIEWS).length} มุม`))));
+            t ? el('img', { className: 'thumb', src: t, alt: '' }) : el('div', { className: 'thumb' }, shape('front')),
+            el('span', {}, p.name, el('small', {}, `${p.species} ถ่ายแล้ว ${Object.keys(VIEWS).filter(k => roundsOf(p, k).length).length} จาก ${Object.keys(VIEWS).length} มุม ได้ ${done}/${list.length} จุด`), tape(done / list.length))));
         }))
         : el('section', { className: 'stack' }, el('h2', {}, 'เริ่มวัดครั้งแรก'), el('ol', { className: 'steps' },
           el('li', {}, 'พิมพ์แผ่น Marker ที่ขนาดจริง 100% ลงกระดาษด้าน แล้วติดบนแผ่นแข็ง วัดเส้นยาวสองเส้นบนแผ่นด้วยไม้บรรทัด แล้วกรอกในหัวข้อ “แผ่นที่พิมพ์ไว้” ด้านล่าง'),
@@ -293,6 +303,7 @@ async function home() {
           el('li', {}, 'วาง Marker ให้ห่างจากกล้องเท่ากับจุดที่จะวัด ถ่ายรูป แล้วลากปลายสายวัดไปที่จุดนั้น'))),
       el('div', { className: 'row' }, button('เพิ่มสัตว์เลี้ยง', addPet, 'main'), el('a', { className: 'btn', href: 'markers.pdf', target: '_blank' }, 'แผ่น Marker (PDF)')),
       isSecureContext && !installed && el('p', { className: 'note' }, ANDROID ? 'ก่อนเพิ่มสัตว์เลี้ยง แตะเมนูสามจุดใน Chrome แล้วเลือก “เพิ่มลงในหน้าจอหลัก” แล้วเปิดแอปจากไอคอนนั้น จะใช้ได้ตอนไม่มีเน็ต และขึ้นในเมนูแชร์รูปของเครื่อง' : 'ก่อนเพิ่มสัตว์เลี้ยง แตะปุ่มแชร์ใน Safari แล้วเลือก “เพิ่มไปยังหน้าจอโฮม” แล้วเปิดแอปจากไอคอนนั้นเสมอ เพราะข้อมูลใน Safari แยกกัน และอาจถูกล้างเมื่อไม่ได้เปิดใช้ 7 วัน'),
+      el('details', { className: 'ready' }, el('summary', {}, 'ก่อนออกหน้างาน', el('span', { className: 'lv ' + (left ? 'rough' : 'pass') }, left ? `เหลือ ${left} ข้อ` : 'พร้อม')), el('ul', {}, ready.map(([ok, text, mend]) => el('li', { className: ok ? 'ok' : '' }, el('span', {}, text), mend && button(...mend)))), el('small', {}, 'พกแผ่น Marker สายวัด และแบตสำรอง ถ้าเพิ่งเปลี่ยนมือถือหรืออัปเดตเครื่อง ให้กด “ตรวจเครื่องนี้” ด้านล่างด้วย')),
       el('details', {}, el('summary', {}, 'แผ่นที่พิมพ์ไว้ และสำรองข้อมูล'), el('div', { className: 'stack' },
         papers().length > 1 ? el('label', {}, 'แผ่นที่จะใช้ถ่าย', el('select', { onchange: e => { localStorage.setItem('paper', e.target.value); home(); } }, papers().map(p => el('option', { value: p.id, selected: p.id === paperNow().id }, p.name)))) : '',
         el('p', { className: paperNow().err > SCALE_ERR.sides ? 'note' : '' }, `${paperNow().name}: ขนาดจริง ${percent(paperNow().scale)} ของแบบ` + (paperNow().err >= SCALE_ERR.none ? ' ยังไม่ได้วัดด้วยไม้บรรทัด ทุกค่าจึงเป็นแค่ประมาณการ เพราะเครื่องพิมพ์ที่ย่อให้พอดีหน้ากระดาษทำให้แผ่นเล็กลง 3–6%' : paperNow().err > SCALE_ERR.sides ? ' ยังไม่ได้วัดทั้งสองแนว ถ้าวัดครบ ค่า ± จะแคบลง' : '')),
@@ -347,16 +358,17 @@ const symmetry = rows => {
 };
 async function petScreen(id) {
   const here = location.hash, pet = await getPet(id); if (location.hash !== here) return; if (!pet) return (location.hash = '');
-  const measured = summary(pet), rows = measured.flatMap(v => v.rows), count = level => rows.filter(r => r.level === level).length;
+  const measured = summary(pet), rows = measured.flatMap(v => v.rows), list = shopRows(pet), done = list.filter(q => q.r || q.tape).length, count = level => rows.filter(r => r.level === level).length;
   const drafts = (await store('photos', 'readonly', s => s.getAllKeys(photosOf(id)))).filter(at => isKey(at.split('/')[1]) && at.split('/')[2] === 'draft'); if (location.hash !== here) return;
   show(
     el('header', { className: 'mat' }, button('‹ กลับ', () => (location.hash = ''), 'quiet'), el('h1', {}, pet.name)),
     el('div', { className: 'mat unfold' }, Object.entries(VIEWS).map(([k, v]) => {
       const all = roundsOf(pet, k), last = all.at(-1), s = pet.shots[last];
       return el('button', { type: 'button', className: s ? 'done' : '', style: `grid-area:${v.cell}`, onclick: () => (s ? (location.hash = `/${id}/${last}`) : capture(pet, k)) },
-        s && el('img', { src: s.thumb, alt: '' }), el('span', {}, v.name, el('small', {}, !s ? 'ถ่ายรูป' : s.measures.some(m => m.mm != null) ? `วัดแล้ว ${s.measures.filter(m => m.mm != null).length} ค่า` : 'ยังไม่ได้วัด', all.length > 1 && ` ${all.length} รอบ`)));
+        s ? el('img', { src: s.thumb, alt: '' }) : shape(k, pet.work?.pose), el('span', {}, v.name, el('small', {}, !s ? 'ถ่ายรูป' : s.measures.some(m => m.mm != null) ? `วัดแล้ว ${s.measures.filter(m => m.mm != null).length} ค่า` : 'ยังไม่ได้วัด', all.length > 1 && ` ${all.length} รอบ`)));
     })),
     el('main', { className: 'wrap' },
+      button([`ใบวัดของร้าน ${done}/${list.length}`, tape(done / list.length)], () => (location.hash = `/${id}/list`), 'go'),
       drafts.map(at => {
         const [, k, , when] = at.split('/');
         return el('section', { className: 'stack' }, el('p', { className: 'note' }, `${nameOf(k)}: ถ่ายรูปแรกไว้เมื่อ ${new Date(+when).toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' })} ยังไม่ได้ถ่ายรูปที่ 2`), el('div', { className: 'row' },
@@ -374,8 +386,8 @@ async function petScreen(id) {
         : el('p', {}, 'เลือกมุมด้านบนเพื่อถ่ายรูปแรก ค่าที่วัดได้จะมารวมกันตรงนี้'),
       rows.length > 0 && el('small', {}, '“ผ่าน” คือค่า ± ไม่เกิน 5 มม. และเส้นสั้นกว่า 5 ซม. ไม่เกิน 10% ของความยาว ± รวมการอ่าน Marker การวางจุด ค่าเลนส์ ขนาดแผ่นที่พิมพ์ และระยะเหลื่อมตามช่อง ± ของเส้นที่วัดจากรูปเดียว ไม่รวมน้องขยับระหว่างสองรูป และความหนาของขน ทุกค่าเป็นระยะตรงจากจุดถึงจุด'),
       el('label', {}, 'บันทึกเพิ่มเติม', el('textarea', { rows: 3, value: pet.note, onchange: e => { pet.note = e.target.value; savePet(pet); } })),
-      el('div', { className: 'row' },
-        button(`ใบวัดของร้าน ${shopRows(pet).filter(q => q.r || q.tape).length}/${shopRows(pet).length}`, () => (location.hash = `/${id}/list`), 'main'), rows.length > 0 && button('ใบงานสักหลาด', () => (location.hash = `/${id}/work`)), rows.length > 0 && button('แชร์ค่าที่วัดได้', () => shareText(pet)), !rows.length && button('ขอรูปจากลูกค้า', () => askClient(pet)),
+      el('div', { className: 'duo' },
+        rows.length > 0 && button('ใบงานสักหลาด', () => (location.hash = `/${id}/work`), 'main'), rows.length > 0 && button('แชร์ค่าที่วัดได้', () => shareText(pet)), !rows.length && button('ขอรูปจากลูกค้า', () => askClient(pet)),
         button('ถ่ายรอบตัว 3 รอบ (โมเดล 3D)', () => askRounds(pet)), button('สำรองเฉพาะตัวนี้', () => backup(id)),
         button('เปลี่ยนชื่อ', async () => { const n = prompt('ชื่อใหม่', pet.name)?.trim(); if (n) { pet.name = n.slice(0, 60); await savePet(pet); petScreen(id); } }),
         button('ลบโปรไฟล์', async () => {
@@ -851,12 +863,12 @@ async function measureScreen(id, key) { // here is read before the first wait: w
     }
     if (!m.stereo && m.near?.[0] && m.offset === m.near[0]) doubt.unshift(el('p', { className: 'note' }, `จุดนี้มักอยู่${m.offset > 0 ? 'ใกล้' : 'ไกล'}กล้องกว่าแผ่น แอปจึงใส่ระยะเหลื่อมให้ ${lengthText(Math.abs(m.offset))} ±${offsetErr(m)} มม. ถ้าวัดจริงได้ให้แก้ตัวเลขด้านล่าง`));
     if (!shot.second || !V[1]) return doubt;
-    const r = solid.get(m), left = !m.a2 + !m.b2;
+    const r = solid.get(m), left = !m.a2 + !m.b2, wide = apart(V[0], V[1]), way = dot(V[1].pose.eye.map((v, i) => v - V[0].pose.eye[i]), V[0].pose.axes.map(v => v[0])), step = `ก้าวไปทาง${way > 0 ? 'ขวา' : 'ซ้าย'}ไกลกว่าเดิมอีกราว ${Math.max(1, Math.round(2 * lensDistance(V[1]) * Math.sin((AWAY - wide) * Math.PI / 360) / 50)) * 5} ซม.`; // from where photo 2 was taken to where it would lie AWAY degrees from photo 1
     if (left) return [el('p', { className: 'note' }, left === 2 ? 'ค่านี้ยังมาจากรูปเดียว ชี้จุดเดิมในรูปที่ 2 เพื่อวัดแบบ 3 มิติ' : 'เหลือปลายสายอีกข้างในรูปที่ 2')];
-    if (!r || m.bad === 'angle') return [el('p', { className: 'note bad' }, `สองรูปถ่ายจากมุมใกล้กันไป${r ? ` (${r.angle.toFixed(0)}°)` : ''} จึงยังไม่ใช้ค่านี้ ถ่ายรูปที่ 2 ใหม่ให้มุมต่างกัน 20–40°`)];
+    if (!r || m.bad === 'angle') return [el('p', { className: 'note bad' }, `สองรูปถ่ายจากมุมใกล้กันไป${r ? ` (${r.angle.toFixed(0)}°)` : ''} จึงยังไม่ใช้ค่านี้ ถ่ายรูปที่ 2 ใหม่ให้มุมต่างกัน 20–40°${wide < AWAY ? ' ' + step : ''}`)];
     if (m.bad) return [el('p', { className: 'note bad' }, `จุดในสองรูปไม่ตรงกัน เหลื่อมอยู่ ${lengthText(r.gap)} มม. จึงยังไม่ใช้ค่านี้ ลากจุดให้อยู่บนเส้นประ ถ้ายังไม่ได้แปลว่าน้องขยับระหว่างรูป`)];
     const one = { ...m }; oneLine(one); value(one, V); // on a nose or an eye, finding the very same spot again costs more than a wrong depth
-    return [el('p', { className: 'note' }, 'วัดแบบ 3 มิติจาก 2 รูป'), one.mm != null && one.margin < 0.7 * m.margin && el('p', { className: 'note' }, `เส้นสั้นอย่างนี้ รูปเดียวแม่นกว่า ±${one.margin.toFixed(1)} แทน ±${m.margin.toFixed(1)} มม. กด “กลับไปใช้รูปเดียว”`)].filter(Boolean);
+    return [el('p', { className: 'note' }, 'วัดแบบ 3 มิติจาก 2 รูป'), m.margin > PASS(m.mm) && wide < AWAY - 8 && el('p', { className: 'note' }, `สองรูปมุมต่างกันแค่ ${wide.toFixed(0)}° ถ้าถ่ายรูปที่ 2 ใหม่ ให้${step} ค่า ± ของเส้นนี้จะแคบลง`), one.mm != null && one.margin < 0.7 * m.margin && el('p', { className: 'note' }, `เส้นสั้นอย่างนี้ รูปเดียวแม่นกว่า ±${one.margin.toFixed(1)} แทน ±${m.margin.toFixed(1)} มม. กด “กลับไปใช้รูปเดียว”`)].filter(Boolean);
   }
   function rows() {
     const named = new Map(all.flatMap(k => pet.shots[k].measures).filter(m => !m.code && ![OTHER, NAMELESS].includes(m.label) && !view.presets.some(p => p.label === m.label)).map(m => [m.label, { label: m.label, on: m.on || 'fur' }])); // own names from the other rounds, to measure the same thing again
@@ -1006,14 +1018,14 @@ async function backup(only) { // only: the id of one pet, when all of them make 
     if (waiting) notes.push(`รูปแรกที่ถ่ายค้างไว้ ${waiting} รูปไม่อยู่ในไฟล์นี้ กด “ใช้รูปนี้” ในหน้าโปรไฟล์ก่อนถ้าอยากสำรองด้วย`);
     const text = JSON.stringify(pets), now = paperNow(), sheets = JSON.stringify([now, ...papers().filter(p => p.id !== now.id)]), head = new Blob([`{"pets":${text},"sum":"${await sha(text)}","papers":${sheets},"papersSum":"${await sha(sheets)}","photos":${JSON.stringify(list)}}`]); return new File([`${SAVED}${head.size}\n`, head, ...files], `pet-measure-${only ? only + '-' : ''}${new Date().toISOString().slice(0, 10)}.petbackup`, { type: 'application/octet-stream' });
   });
-  if (file) giveFile('ไฟล์สำรองพร้อมแล้ว', file, notes);
+  if (file) giveFile('ไฟล์สำรองพร้อมแล้ว', file, notes, [], () => { if (!only) setting('saved-all', Date.now()); });
 }
 // iOS shares only from a fresh tap, so the file is built first and saved from this second button
-function giveFile(title, file, notes = [], how = []) {
+function giveFile(title, file, notes = [], how = [], done = () => {}) {
   const d = dialog(el('h2', {}, title), el('p', {}, `${file.name} (${(file.size / 1e6).toFixed(1)} MB)`), notes.map(t => el('p', { className: 'note bad' }, t)), how.map(t => el('p', {}, t)), button('บันทึกไฟล์', async () => {
     if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); } catch { return; } }
     else { const a = el('a', { href: URL.createObjectURL(file), download: file.name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
-    d.close();
+    done(); d.close();
   }, 'main'), button('ยกเลิก', () => d.close(), 'quiet'));
 }
 
@@ -1024,7 +1036,7 @@ function cleanPet(p) {
   const pt = q => ({ x: num(q.x, -1e5, 1e5), y: num(q.y, -1e5, 1e5), ...(q.s && { s: num(q.s, 1, 1e4) }), ...(q.auto && { auto: true }), ...(q.like && { like: [num(q.like[0], -1e5, 1e5), num(q.like[1], -1e5, 1e5)] }) });
   const sheet = b => Object.values(MARKERS).find(m => m.board === b).board, one = (v, list) => { if (!(v in list)) throw 0; return v; };
   const basisOf = b => ({ v: num(b.v, 1, 1e4), ...(b.lens && { lens: str(b.lens, 10) }), ...(b.scale && { scale: real(b.scale) }), ...(b.board && { board: sheet(b.board) }), ...(b.edition && { edition: num(b.edition, 1, 99) }) });
-  const pet = { id: str(p.id, 24), name: str(p.name, 60) || 'ไม่มีชื่อ', species: str(p.species, 20), note: str(p.note, 1e5), ...(SIZES[p.size] && { size: p.size }), ...(p.work && { work: cleanWork(p.work) }), ...(p.tape && { tape: Object.fromEntries(SHOP.filter(c => p.tape[c] != null).map(c => [c, num(p.tape[c], 1, 1e4)])) }), ...(p.asked && { asked: Object.fromEntries(Object.keys(ASK).filter(k => p.asked[k] === true).map(k => [k, true])) }), created: num(p.created, 0, 1e14), shots: {} };
+  const pet = { id: str(p.id, 24), name: str(p.name, 60) || 'ไม่มีชื่อ', species: str(p.species, 20), note: str(p.note, 1e5), ...(SIZES[p.size] && { size: p.size }), ...(p.work && { work: cleanWork(p.work) }), ...(p.tape && { tape: Object.fromEntries(SHOP.filter(c => p.tape[c] != null).map(c => [c, num(p.tape[c], 1, 1e4)])) }), ...(p.taped && { taped: { who: str(p.taped.who, 40), at: num(p.taped.at, 0, 1e14) } }), ...(p.asked && { asked: Object.fromEntries(Object.keys(ASK).filter(k => p.asked[k] === true).map(k => [k, true])) }), created: num(p.created, 0, 1e14), shots: {} };
   if (!/^[a-z0-9]{4,24}$/.test(pet.id) || typeof p.shots !== 'object' || !p.shots || Array.isArray(p.shots) || Object.keys(p.shots).some(k => !isKey(k))) throw 0; // no photo list is not the same as an empty one
   for (const k in p.shots) {
     const s = p.shots[k];
